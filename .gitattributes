@@ -1,0 +1,7 @@
+# Chuẩn hoá xuống dòng
+* text=auto
+
+# Thống kê ngôn ngữ trên GitHub (Linguist): chỉ tính code tự viết
+frontend/src/components/ui/** linguist-vendored
+frontend/pnpm-lock.yaml linguist-generated
+frontend/next-env.d.ts linguist-generated
