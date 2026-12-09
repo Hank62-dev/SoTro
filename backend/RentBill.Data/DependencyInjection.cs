@@ -21,7 +21,7 @@ public static class DependencyInjection
             _ = db.Provider switch
             {
                 "Sqlite" => o.UseSqlite(db.ConnectionString),
-                "Postgres" => o.UseNpgsql(db.ConnectionString),
+                "Postgres" => o.UseNpgsql(PostgresConnectionString.Normalize(db.ConnectionString)),
                 _ => throw new InvalidOperationException($"Unsupported Database:Provider '{db.Provider}'"),
             };
         });

@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+# Cấu hình thật chứa STK/API key — không đưa vào image
+**/appsettings.json
+**/*.db
+**/*.db-shm
+**/*.db-wal
+Dockerfile
+.dockerignore
