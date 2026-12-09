@@ -1,0 +1,190 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { BuildingIcon, CrownIcon, PlusIcon } from "lucide-react";
+import { Logo } from "@/components/layout/logo";
+import { MonthSwitcher } from "@/components/billing/month-switcher";
+import { ReceiptDrawer } from "@/components/billing/receipt-drawer";
+import { AppShell } from "@/components/layout/app-shell";
+import { UpgradeDialog } from "@/components/licensing/upgrade-dialog";
+import { RoomCard } from "@/components/rooms/room-card";
+import { RoomDrawer } from "@/components/rooms/room-drawer";
+import { RoomForm } from "@/components/rooms/room-form";
+import { Button } from "@/components/ui/button";
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ROOM_BILL_STATE, ROOM_BILL_STATE_META, ROUTES, type RoomBillState } from "@/config/constants";
+import { env } from "@/config/env";
+import { useInvoicesOfMonth, useRooms, useSettings } from "@/hooks/use-app-data";
+import { currentBillingMonth, formatMoney } from "@/lib/format";
+import type { Invoice } from "@/types";
+
+type Filter = "ALL" | RoomBillState;
+
+export default function DashboardPage() {
+  const settings = useSettings();
+  const rooms = useRooms();
+  const [month, setMonth] = useState(currentBillingMonth);
+  const invoices = useInvoicesOfMonth(month);
+
+  const [filter, setFilter] = useState<Filter>("ALL");
+  const [openRoomId, setOpenRoomId] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<Invoice | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+
+  const invoiceByRoom = useMemo(() => new Map((invoices ?? []).map((i) => [i.roomId, i])), [invoices]);
+  const rows = useMemo(
+    () =>
+      (rooms ?? []).map((room) => {
+        const invoice = invoiceByRoom.get(room.id);
+        const state: RoomBillState = invoice ? invoice.status : ROOM_BILL_STATE.PENDING;
+        return { room, invoice, state };
+      }),
+    [rooms, invoiceByRoom],
+  );
+
+  const loading = settings === undefined || rooms === undefined || invoices === undefined;
+  const isPro = !!settings?.isPro;
+  const atLimit = !isPro && (rooms?.length ?? 0) >= env.freeRoomLimit;
+  const openRow = rows.find((r) => r.room.id === openRoomId);
+  // Luôn lấy bản mới nhất từ IndexedDB để phiếu phản ánh trạng thái vừa cập nhật.
+  const liveReceipt = receipt ? (invoices?.find((i) => i.id === receipt.id) ?? receipt) : null;
+
+  const counts = rows.reduce(
+    (acc, r) => ({ ...acc, [r.state]: acc[r.state] + 1 }),
+    { PENDING: 0, UNPAID: 0, PAID: 0 } as Record<RoomBillState, number>,
+  );
+  const expected = (invoices ?? []).reduce((s, i) => s + i.totalAmount, 0);
+  const collected = (invoices ?? []).filter((i) => i.status === ROOM_BILL_STATE.PAID).reduce((s, i) => s + i.totalAmount, 0);
+  const visible = filter === "ALL" ? rows : rows.filter((r) => r.state === filter);
+
+  function onAddRoom() {
+    if (atLimit) setUpgradeOpen(true);
+    else setAddOpen(true);
+  }
+
+  const header = (
+    <Button size="sm" className="h-10 px-3" onClick={onAddRoom} disabled={!settings}>
+      <PlusIcon data-icon="inline-start" /> Thêm phòng
+    </Button>
+  );
+
+  return (
+    <AppShell title={settings?.houseName || env.appName} action={header}>
+      {loading ? (
+        <div className="space-y-3">
+          <Skeleton className="h-14 w-full rounded-xl" />
+          <Skeleton className="h-24 w-full rounded-xl" />
+          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-20 w-full rounded-xl" />
+        </div>
+      ) : !settings ? (
+        <Empty className="mt-8 border">
+          <EmptyHeader>
+            <EmptyMedia><Logo size={72} /></EmptyMedia>
+            <EmptyTitle>Chào mừng đến {env.appName}!</EmptyTitle>
+            <EmptyDescription>Bước 1: nhập tên nhà trọ, tài khoản ngân hàng và giá điện nước. Chỉ mất 1 phút.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button asChild size="lg" className="w-full">
+              <Link href={ROUTES.settings}>Bắt đầu cài đặt</Link>
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : rows.length === 0 ? (
+        <Empty className="mt-8 border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><BuildingIcon /></EmptyMedia>
+            <EmptyTitle>Chưa có phòng nào</EmptyTitle>
+            <EmptyDescription>Thêm phòng kèm chỉ số điện nước hiện tại để bắt đầu tính tiền.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button size="lg" className="w-full" onClick={onAddRoom}>
+              <PlusIcon data-icon="inline-start" /> Thêm phòng đầu tiên
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <MonthSwitcher value={month} onChange={setMonth} />
+
+          <div className="rounded-2xl bg-linear-to-br from-brand-from to-brand-to p-4 text-white shadow-lg shadow-primary/25">
+            <div className="flex items-end justify-between">
+              <div>
+                <div className="text-sm text-white/80">Đã thu tháng này</div>
+                <div className="text-3xl font-bold tabular-nums">{formatMoney(collected)}</div>
+              </div>
+              <div className="text-right text-sm text-white/80">
+                Cần thu
+                <div className="font-semibold text-white tabular-nums">{formatMoney(expected)}</div>
+              </div>
+            </div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/25">
+              <div className="h-full rounded-full bg-white transition-all" style={{ width: `${expected ? (collected / expected) * 100 : 0}%` }} />
+            </div>
+          </div>
+
+          <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
+            <TabsList className="grid h-11 w-full grid-cols-4">
+              <TabsTrigger value="ALL" className="text-xs">Tất cả {rows.length}</TabsTrigger>
+              {(Object.keys(ROOM_BILL_STATE) as RoomBillState[]).map((s) => (
+                <TabsTrigger key={s} value={s} className="text-xs">
+                  {ROOM_BILL_STATE_META[s].shortLabel} {counts[s]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+
+          <div className="flex flex-col gap-2">
+            {visible.map(({ room, invoice, state }) => (
+              <RoomCard key={room.id} room={room} invoice={invoice} state={state} onClick={() => setOpenRoomId(room.id)} />
+            ))}
+            {visible.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Không có phòng nào ở mục này</p>}
+          </div>
+
+          {!isPro && (
+            <button
+              type="button"
+              onClick={() => setUpgradeOpen(true)}
+              className="flex items-center justify-center gap-2 rounded-xl border border-dashed p-3 text-sm text-muted-foreground"
+            >
+              <CrownIcon className="size-4 text-status-unpaid" />
+              Bản Free: {rooms?.length}/{env.freeRoomLimit} phòng · Nâng cấp Pro
+            </button>
+          )}
+        </div>
+      )}
+
+      {settings && (
+        <>
+          <RoomDrawer
+            key={openRoomId ?? "none"}
+            room={openRow?.room ?? null}
+            invoice={openRow?.invoice}
+            billingMonth={month}
+            settings={settings}
+            onOpenChange={(o) => !o && setOpenRoomId(null)}
+            onShowReceipt={setReceipt}
+          />
+          <ReceiptDrawer invoice={liveReceipt} settings={settings} onOpenChange={(o) => !o && setReceipt(null)} />
+          <Drawer open={addOpen} onOpenChange={setAddOpen} repositionInputs={false}>
+            <DrawerContent className="data-[vaul-drawer-direction=bottom]:max-h-[94dvh]">
+              <DrawerHeader className="text-left">
+                <DrawerTitle>Thêm phòng</DrawerTitle>
+                <DrawerDescription>Nhập chỉ số đồng hồ hiện tại làm mốc tính tháng đầu.</DrawerDescription>
+              </DrawerHeader>
+              <div className="pb-safe overflow-y-auto px-4 pb-6">
+                <RoomForm settings={settings} onDone={() => setAddOpen(false)} />
+              </div>
+            </DrawerContent>
+          </Drawer>
+        </>
+      )}
+      <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
+    </AppShell>
+  );
+}

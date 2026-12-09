@@ -1,0 +1,43 @@
+/** Hằng số nghiệp vụ dùng chung — gom một chỗ, không rải "magic value" trong component. */
+
+export const INVOICE_STATUS = {
+  UNPAID: "UNPAID",
+  PAID: "PAID",
+} as const;
+export type InvoiceStatus = (typeof INVOICE_STATUS)[keyof typeof INVOICE_STATUS];
+
+/** Trạng thái hiển thị của một phòng trong tháng đang xem. */
+export const ROOM_BILL_STATE = {
+  PENDING: "PENDING",
+  UNPAID: "UNPAID",
+  PAID: "PAID",
+} as const;
+export type RoomBillState = (typeof ROOM_BILL_STATE)[keyof typeof ROOM_BILL_STATE];
+
+export const ROOM_BILL_STATE_META: Record<RoomBillState, { label: string; shortLabel: string; className: string }> = {
+  PENDING: { label: "Chưa chốt số", shortLabel: "Chưa chốt", className: "bg-status-pending/10 text-status-pending" },
+  UNPAID: { label: "Chờ thanh toán", shortLabel: "Chờ thu", className: "bg-status-unpaid/10 text-status-unpaid" },
+  PAID: { label: "Đã thu", shortLabel: "Đã thu", className: "bg-status-paid/10 text-status-paid" },
+};
+
+export const ORDER_STATUS = {
+  PENDING: "PENDING",
+  PAID: "PAID",
+  EXPIRED: "EXPIRED",
+} as const;
+export type OrderStatus = (typeof ORDER_STATUS)[keyof typeof ORDER_STATUS];
+
+export const SETTINGS_ID = "default" as const;
+export const DB_NAME = "RentBillLocalDB";
+export const DEVICE_ID_STORAGE_KEY = "rentbill.deviceId";
+export const PENDING_ORDER_STORAGE_KEY = "rentbill.pendingOrder";
+export const BACKUP_FORMAT_VERSION = 1;
+export const BACKUP_FILE_PREFIX = "tronhanh-backup";
+export const LOCALE = "vi-VN";
+export const CURRENCY = "VND";
+
+export const ROUTES = {
+  home: "/",
+  settings: "/settings",
+  backup: "/backup",
+} as const;

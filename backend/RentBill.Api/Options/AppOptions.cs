@@ -31,6 +31,8 @@ public sealed class PayeeOptions
     /// <summary>VD: https://img.vietqr.io/image</summary>
     [Required, Url] public string QrImageBaseUrl { get; init; } = default!;
     [Required] public string QrTemplate { get; init; } = default!;
+    /// <summary>svg | png | jpg — img.vietqr.io hiện redirect png/jpg sang svg.</summary>
+    [Required, RegularExpression("^(svg|png|jpg)$")] public string QrImageFormat { get; init; } = default!;
 }
 
 public sealed class SepayOptions
