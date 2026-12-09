@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Options;
-using RentBill.Api.Options;
+using RentBill.Business.Options;
 
-namespace RentBill.Api.Common;
+namespace RentBill.Business.Common;
 
-public sealed class PaymentQrBuilder(IOptions<PayeeOptions> options)
+internal sealed class PaymentQrBuilder(IOptions<PayeeOptions> options)
 {
     private readonly PayeeOptions _p = options.Value;
 

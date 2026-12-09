@@ -1,4 +1,4 @@
-namespace RentBill.Api.Models;
+namespace RentBill.Business.Models;
 
 public record CreateOrderRequest(string DeviceId);
 
@@ -16,8 +16,6 @@ public record ActivateLicenseResponse(bool Activated, int DevicesUsed, int MaxDe
 
 public record PlanResponse(decimal ProPriceVnd, int MaxDevicesPerKey);
 
-public record ApiError(string Code, string Message);
-
 /// <summary>Payload SePay gửi tới webhook (https://developer.sepay.vn/en/sepay-webhooks/tich-hop-webhook).</summary>
 public record SepayWebhookPayload(
     long Id,
@@ -32,3 +30,6 @@ public record SepayWebhookPayload(
     string? SubAccount,
     string? ReferenceCode,
     string? Description);
+
+/// <summary>Kết quả xử lý webhook — luôn báo SePay đã nhận (200) kèm lý do.</summary>
+public record WebhookResult(string Message);

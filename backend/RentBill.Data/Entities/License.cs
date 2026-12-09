@@ -1,4 +1,4 @@
-namespace RentBill.Api.Data.Entities;
+namespace RentBill.Data.Entities;
 
 public class License
 {

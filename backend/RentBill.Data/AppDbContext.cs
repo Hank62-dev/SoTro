@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using RentBill.Api.Data.Entities;
+using RentBill.Data.Entities;
 
-namespace RentBill.Api.Data;
+namespace RentBill.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
@@ -17,8 +17,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             // Idempotency: một giao dịch SePay chỉ được gán cho đúng một đơn.
             e.HasIndex(o => o.SepayTransactionId).IsUnique();
             e.HasIndex(o => o.DeviceId);
-            e.Property(o => o.OrderCode).HasMaxLength(Validation.MaxCodeLength);
-            e.Property(o => o.DeviceId).HasMaxLength(Validation.MaxDeviceIdLength);
+            e.Property(o => o.OrderCode).HasMaxLength(DataLimits.MaxCodeLength);
+            e.Property(o => o.DeviceId).HasMaxLength(DataLimits.MaxDeviceIdLength);
             e.Property(o => o.Status).HasMaxLength(16);
             e.Property(o => o.ExpectedAmount).HasPrecision(18, 0);
             e.Property(o => o.PaidAmount).HasPrecision(18, 0);
@@ -27,14 +27,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<License>(e =>
         {
             e.HasIndex(l => l.LicenseKey).IsUnique();
-            e.Property(l => l.LicenseKey).HasMaxLength(Validation.MaxCodeLength);
+            e.Property(l => l.LicenseKey).HasMaxLength(DataLimits.MaxCodeLength);
             e.HasMany(l => l.Activations).WithOne().HasForeignKey(a => a.LicenseId);
         });
 
         b.Entity<LicenseActivation>(e =>
         {
             e.HasIndex(a => new { a.LicenseId, a.DeviceId }).IsUnique();
-            e.Property(a => a.DeviceId).HasMaxLength(Validation.MaxDeviceIdLength);
+            e.Property(a => a.DeviceId).HasMaxLength(DataLimits.MaxDeviceIdLength);
         });
     }
+}
+
+/// <summary>Giới hạn độ dài cột — dùng chung cho schema và validate ở Business.</summary>
+public static class DataLimits
+{
+    public const int MaxDeviceIdLength = 64;
+    public const int MaxCodeLength = 48;
 }

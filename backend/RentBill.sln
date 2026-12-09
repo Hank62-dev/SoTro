@@ -5,6 +5,10 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RentBill.Api", "RentBill.Api\RentBill.Api.csproj", "{E59A7D42-8401-4E52-98AC-84D61CDD6C23}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RentBill.Data", "RentBill.Data\RentBill.Data.csproj", "{6C64D646-D61E-4E6A-8E75-971182B2B2B8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RentBill.Business", "RentBill.Business\RentBill.Business.csproj", "{F6C3A1F6-93B7-4777-AA14-F039DBF16A1C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -18,5 +22,13 @@ Global
 		{E59A7D42-8401-4E52-98AC-84D61CDD6C23}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E59A7D42-8401-4E52-98AC-84D61CDD6C23}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{E59A7D42-8401-4E52-98AC-84D61CDD6C23}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6C64D646-D61E-4E6A-8E75-971182B2B2B8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6C64D646-D61E-4E6A-8E75-971182B2B2B8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6C64D646-D61E-4E6A-8E75-971182B2B2B8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6C64D646-D61E-4E6A-8E75-971182B2B2B8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F6C3A1F6-93B7-4777-AA14-F039DBF16A1C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F6C3A1F6-93B7-4777-AA14-F039DBF16A1C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F6C3A1F6-93B7-4777-AA14-F039DBF16A1C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F6C3A1F6-93B7-4777-AA14-F039DBF16A1C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

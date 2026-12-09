@@ -1,40 +1,23 @@
-using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.RateLimiting;
 using RentBill.Api.Common;
-using RentBill.Api.Data;
 using RentBill.Api.Endpoints;
 using RentBill.Api.Options;
+using RentBill.Business;
+using RentBill.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 var cfg = builder.Configuration;
 
-// ---- Options (validate khi khởi động: thiếu cấu hình → fail sớm) ----
-builder.Services.AddOptions<LicensingOptions>().Bind(cfg.GetSection(LicensingOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
-builder.Services.AddOptions<PayeeOptions>().Bind(cfg.GetSection(PayeeOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
-builder.Services.AddOptions<DatabaseOptions>().Bind(cfg.GetSection(DatabaseOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
-builder.Services.AddOptions<SepayOptions>().Bind(cfg.GetSection(SepayOptions.Section))
-    .Validate(o => !string.IsNullOrWhiteSpace(o.WebhookApiKey), "Sepay:WebhookApiKey is required").ValidateOnStart();
+// ---- Lớp nghiệp vụ + dữ liệu ----
+builder.Services.AddBusinessLayer(cfg);
 
+// ---- Lớp trình bày (HTTP) ----
 var corsSettings = cfg.GetSection(CorsSettings.Section).Get<CorsSettings>() ?? new();
 var rateSettings = cfg.GetSection(RateLimitSettings.Section).Get<RateLimitSettings>() ?? new();
-var dbOptions = cfg.GetSection(DatabaseOptions.Section).Get<DatabaseOptions>()
-    ?? throw new InvalidOperationException("Missing Database configuration");
 
-// ---- Services ----
-builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<CodeGenerator>();
-builder.Services.AddSingleton<PaymentQrBuilder>();
 builder.Services.AddScoped<SepayApiKeyFilter>();
-
-builder.Services.AddDbContext<AppDbContext>(o => _ = dbOptions.Provider switch
-{
-    "Sqlite" => o.UseSqlite(dbOptions.ConnectionString),
-    "Postgres" => o.UseNpgsql(dbOptions.ConnectionString),
-    _ => throw new InvalidOperationException($"Unsupported Database:Provider '{dbOptions.Provider}'"),
-});
 
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins(corsSettings.AllowedOrigins)
@@ -68,9 +51,7 @@ app.UseExceptionHandler();
 app.UseCors();
 app.UseRateLimiter();
 
-// MVP: tự tạo schema. Khi schema bắt đầu thay đổi, chuyển sang EF Migrations (dotnet ef migrations add ...).
-using (var scope = app.Services.CreateScope())
-    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreatedAsync();
+await app.Services.InitializeDatabaseAsync();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapPlanEndpoints();

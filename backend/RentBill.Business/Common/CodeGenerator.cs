@@ -1,11 +1,11 @@
 using System.Security.Cryptography;
 using Microsoft.Extensions.Options;
-using RentBill.Api.Options;
+using RentBill.Business.Options;
 
-namespace RentBill.Api.Common;
+namespace RentBill.Business.Common;
 
 /// <summary>Sinh mã đơn hàng & License Key bằng CSPRNG, định dạng lấy từ cấu hình.</summary>
-public sealed class CodeGenerator(IOptions<LicensingOptions> options)
+internal sealed class CodeGenerator(IOptions<LicensingOptions> options)
 {
     private readonly LicensingOptions _o = options.Value;
 

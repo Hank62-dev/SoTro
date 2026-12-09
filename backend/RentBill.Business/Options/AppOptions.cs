@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace RentBill.Api.Options;
+namespace RentBill.Business.Options;
 
 /// <summary>Gói bản quyền & quy tắc sinh mã. Mọi giá trị đọc từ cấu hình, không hard-code.</summary>
 public sealed class LicensingOptions
@@ -40,32 +40,4 @@ public sealed class SepayOptions
     public const string Section = "Sepay";
     /// <summary>Đặt qua biến môi trường Sepay__WebhookApiKey, KHÔNG commit.</summary>
     public string WebhookApiKey { get; init; } = string.Empty;
-}
-
-public sealed class CorsSettings
-{
-    public const string Section = "Cors";
-    public string[] AllowedOrigins { get; init; } = [];
-}
-
-public sealed class RateLimitPolicyOptions
-{
-    [Range(1, 10_000)] public int PermitLimit { get; init; }
-    [Range(1, 86_400)] public int WindowSeconds { get; init; }
-}
-
-public sealed class RateLimitSettings
-{
-    public const string Section = "RateLimiting";
-    public RateLimitPolicyOptions CreateOrder { get; init; } = new();
-    public RateLimitPolicyOptions ActivateLicense { get; init; } = new();
-    public RateLimitPolicyOptions OrderStatus { get; init; } = new();
-}
-
-public sealed class DatabaseOptions
-{
-    public const string Section = "Database";
-    /// <summary>"Sqlite" hoặc "Postgres".</summary>
-    [Required] public string Provider { get; init; } = default!;
-    [Required] public string ConnectionString { get; init; } = default!;
 }

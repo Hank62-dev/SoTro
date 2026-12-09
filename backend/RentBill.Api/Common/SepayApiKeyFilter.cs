@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Options;
-using RentBill.Api.Options;
+using RentBill.Business.Options;
 
 namespace RentBill.Api.Common;
 
