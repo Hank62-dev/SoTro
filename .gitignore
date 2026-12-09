@@ -13,3 +13,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Cấu hình thật (chứa STK, API key). Mẫu: appsettings.example.json
+backend/RentBill.Api/appsettings.json
