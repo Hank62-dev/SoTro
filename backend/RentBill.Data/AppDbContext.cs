@@ -1,9 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using RentBill.Data.Entities;
 
 namespace RentBill.Data;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public class AppDbContext(DbContextOptions<AppDbContext> options, IOptions<DatabaseOptions> database) : DbContext(options)
 {
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<License> Licenses => Set<License>();
@@ -11,6 +12,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        var db = database.Value;
+        if (db.IsPostgres && !string.IsNullOrEmpty(db.Schema)) b.HasDefaultSchema(db.Schema);
+
         b.Entity<Order>(e =>
         {
             e.HasIndex(o => o.OrderCode).IsUnique();
