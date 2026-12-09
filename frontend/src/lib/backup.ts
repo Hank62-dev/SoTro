@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { BACKUP_FILE_PREFIX, BACKUP_FORMAT_VERSION, INVOICE_STATUS } from "@/config/constants";
 import { db } from "@/lib/db";
+import { localDateStamp } from "@/lib/format";
 
 const nonNeg = z.number().int().nonnegative();
 
@@ -63,15 +64,20 @@ const backupSchema = z.object({
 });
 export type BackupFile = z.infer<typeof backupSchema>;
 
-export async function exportBackup(): Promise<{ blob: Blob; fileName: string; data: BackupFile }> {
-  const data: BackupFile = {
+/** Ảnh chụp toàn bộ dữ liệu hiện tại (dùng cho cả JSON lẫn Excel). */
+export async function snapshot(): Promise<BackupFile> {
+  return {
     version: BACKUP_FORMAT_VERSION,
     exportedAt: Date.now(),
     settings: (await db.settings.toCollection().first()) ?? null,
     rooms: await db.rooms.toArray(),
     invoices: await db.invoices.toArray(),
   };
-  const stamp = new Date().toISOString().slice(0, 10);
+}
+
+export async function exportBackup(): Promise<{ blob: Blob; fileName: string; data: BackupFile }> {
+  const data = await snapshot();
+  const stamp = localDateStamp(new Date(data.exportedAt));
   return {
     data,
     fileName: `${BACKUP_FILE_PREFIX}-${stamp}.json`,

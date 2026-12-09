@@ -17,6 +17,11 @@ export function currentBillingMonth(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
+/** "YYYY-MM-DD" theo giờ máy (không dùng toISOString vì đó là giờ UTC — lệch ngày ở VN sau 17h). */
+export function localDateStamp(date = new Date()): string {
+  return `${currentBillingMonth(date)}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 export function shiftMonth(month: string, delta: number): string {
   const [y, m] = month.split("-").map(Number);
   return currentBillingMonth(new Date(y, m - 1 + delta, 1));

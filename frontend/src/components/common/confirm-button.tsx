@@ -18,11 +18,13 @@ type Props = Omit<React.ComponentProps<typeof Button>, "onClick"> & {
   title: string;
   description: ReactNode;
   confirmLabel: string;
+  /** Mặc định "destructive" (xoá); dùng "default" cho hành động bình thường cần xác nhận. */
+  confirmVariant?: "destructive" | "default";
   onConfirm: () => void | Promise<void>;
 };
 
-/** Nút cho hành động huỷ/xoá — luôn hỏi xác nhận. */
-export function ConfirmButton({ title, description, confirmLabel, onConfirm, children, ...button }: Props) {
+/** Nút luôn hỏi xác nhận trước khi thực hiện (xoá, đổi trạng thái tiền...). */
+export function ConfirmButton({ title, description, confirmLabel, confirmVariant = "destructive", onConfirm, children, ...button }: Props) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -35,7 +37,7 @@ export function ConfirmButton({ title, description, confirmLabel, onConfirm, chi
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Huỷ</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={onConfirm}>
+          <AlertDialogAction variant={confirmVariant} onClick={onConfirm}>
             {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

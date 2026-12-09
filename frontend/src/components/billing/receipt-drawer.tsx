@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CircleCheckIcon, DownloadIcon, RotateCcwIcon, SendIcon, Undo2Icon } from "lucide-react";
+import { DownloadIcon, RotateCcwIcon, SendIcon } from "lucide-react";
+import { PaidToggleButton } from "@/components/billing/paid-toggle-button";
 import { ReceiptCard } from "@/components/billing/receipt-card";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
@@ -11,7 +12,6 @@ import { INVOICE_STATUS } from "@/config/constants";
 import { env } from "@/config/env";
 import { renderReceiptBlob, shareOrDownloadImage } from "@/lib/export-image";
 import { formatMoney, formatMonth } from "@/lib/format";
-import { setInvoicePaid } from "@/lib/repo";
 import type { Invoice, LandlordSettings } from "@/types";
 
 interface Props {
@@ -76,12 +76,6 @@ export function ReceiptDrawer({ invoice, settings, onOpenChange }: Props) {
     if (result === "downloaded") toast.success("Đã tải ảnh phiếu thu về máy");
   }
 
-  async function togglePaid() {
-    if (!invoice) return;
-    await setInvoicePaid(invoice.id, !isPaid);
-    toast.success(isPaid ? "Đã chuyển về chờ thanh toán" : `Đã thu ${formatMoney(invoice.totalAmount)} phòng ${invoice.roomCode}`);
-    onOpenChange(false);
-  }
 
   return (
     <Drawer open={!!invoice} onOpenChange={onOpenChange}>
@@ -119,10 +113,7 @@ export function ReceiptDrawer({ invoice, settings, onOpenChange }: Props) {
             {blob ? "Gửi phiếu (Zalo, Messenger...)" : "Đang tạo ảnh..."}
           </Button>
           )}
-          <Button variant={isPaid ? "outline" : "secondary"} onClick={togglePaid}>
-            {isPaid ? <Undo2Icon data-icon="inline-start" /> : <CircleCheckIcon data-icon="inline-start" className="text-status-paid" />}
-            {isPaid ? "Đánh dấu chưa thu" : "Xác nhận đã thu tiền"}
-          </Button>
+          <PaidToggleButton invoice={invoice} variant={isPaid ? "outline" : "secondary"} onDone={() => onOpenChange(false)} />
         </DrawerFooter>
       </DrawerContent>
     </Drawer>

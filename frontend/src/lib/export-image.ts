@@ -1,5 +1,6 @@
 import { toBlob } from "html-to-image";
 import { env } from "@/config/env";
+import { shareOrDownloadFile } from "@/lib/share";
 
 /** Đợi mọi <img> (VD: QR từ img.vietqr.io) tải xong trước khi chụp DOM. */
 async function waitForImages(el: HTMLElement) {
@@ -27,27 +28,7 @@ export async function renderReceiptBlob(element: HTMLElement): Promise<Blob> {
   return blob;
 }
 
-export type ShareResult = "shared" | "downloaded" | "cancelled";
-
-/** Ưu tiên Web Share API (mở thẳng Zalo/Messenger trên mobile), fallback tải PNG trên desktop. */
-export async function shareOrDownloadImage(blob: Blob, fileName: string, shareText: string): Promise<ShareResult> {
-  const file = new File([blob], `${fileName}.png`, { type: "image/png" });
-
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: fileName, text: shareText });
-      return "shared";
-    } catch (err) {
-      if ((err as Error).name === "AbortError") return "cancelled";
-      // lỗi khác → rơi xuống tải file
-    }
-  }
-
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${fileName}.png`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-  return "downloaded";
+/** Chia sẻ/tải ảnh phiếu thu PNG. */
+export function shareOrDownloadImage(blob: Blob, fileName: string, shareText: string) {
+  return shareOrDownloadFile(blob, `${fileName}.png`, shareText);
 }

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { CircleCheckIcon, PencilIcon, SendIcon, Trash2Icon, UserRoundPenIcon } from "lucide-react";
+import { PencilIcon, SendIcon, Trash2Icon, UserRoundPenIcon } from "lucide-react";
+import { PaidToggleButton } from "@/components/billing/paid-toggle-button";
 import { MeterForm } from "@/components/billing/meter-form";
 import { RoomForm } from "@/components/rooms/room-form";
 import { ConfirmButton } from "@/components/common/confirm-button";
@@ -12,7 +13,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } f
 import { INVOICE_STATUS, ROOM_BILL_STATE_META } from "@/config/constants";
 import { cn } from "@/lib/utils";
 import { formatDateTime, formatMoney, formatMonth } from "@/lib/format";
-import { deleteInvoice, deleteRoom, setInvoicePaid } from "@/lib/repo";
+import { deleteInvoice, deleteRoom } from "@/lib/repo";
 import type { Invoice, LandlordSettings, Room } from "@/types";
 
 type Mode = "auto" | "meter" | "edit-room";
@@ -99,12 +100,7 @@ export function RoomDrawer({ room, invoice, billingMonth, settings, onOpenChange
               }}
               onEditMeter={() => setMode("meter")}
               onEditRoom={() => setMode("edit-room")}
-              onTogglePaid={async () => {
-                const paid = invoice.status !== INVOICE_STATUS.PAID;
-                await setInvoicePaid(invoice.id, paid);
-                toast.success(paid ? `Đã thu ${formatMoney(invoice.totalAmount)}` : "Đã chuyển về chờ thanh toán");
-                close();
-              }}
+              onPaidToggled={close}
               onDelete={async () => {
                 await deleteInvoice(invoice);
                 toast.success("Đã xoá phiếu thu");
@@ -130,7 +126,7 @@ function InvoiceSummary(props: {
   onSend: () => void;
   onEditMeter: () => void;
   onEditRoom: () => void;
-  onTogglePaid: () => void;
+  onPaidToggled: () => void;
   onDelete: () => void;
 }) {
   const { invoice } = props;
@@ -148,12 +144,7 @@ function InvoiceSummary(props: {
         <Badge className={cn("h-7 px-3", meta.className)}>{meta.label}</Badge>
       </div>
 
-      {!paid && (
-        <Button size="lg" onClick={props.onTogglePaid}>
-          <CircleCheckIcon data-icon="inline-start" />
-          Xác nhận đã thu tiền
-        </Button>
-      )}
+      {!paid && <PaidToggleButton invoice={invoice} size="lg" onDone={props.onPaidToggled} />}
       <Button size={paid ? "lg" : "default"} variant={paid ? "default" : "outline"} onClick={props.onSend}>
         <SendIcon data-icon="inline-start" />
         {paid ? "Xem / gửi lại phiếu" : "Gửi lại phiếu"}
@@ -171,9 +162,7 @@ function InvoiceSummary(props: {
       </div>
 
       {paid ? (
-        <Button variant="ghost" className="text-muted-foreground" onClick={props.onTogglePaid}>
-          Đánh dấu chưa thu
-        </Button>
+        <PaidToggleButton invoice={invoice} variant="ghost" className="text-muted-foreground" onDone={props.onPaidToggled} />
       ) : (
         <ConfirmButton
           variant="ghost"

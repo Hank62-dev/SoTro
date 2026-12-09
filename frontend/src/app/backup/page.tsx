@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { DownloadIcon, ShieldCheckIcon, UploadIcon } from "lucide-react";
+import { FileJsonIcon, FileSpreadsheetIcon, ShieldCheckIcon, UploadIcon } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -17,32 +17,30 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { exportBackup, parseBackup, restoreBackup, type BackupFile } from "@/lib/backup";
+import { Spinner } from "@/components/ui/spinner";
+import { exportBackup, parseBackup, restoreBackup, snapshot, type BackupFile } from "@/lib/backup";
+import { shareOrDownloadFile } from "@/lib/share";
 import { formatDateTime } from "@/lib/format";
 
 export default function BackupPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<BackupFile | null>(null);
 
-  async function onExport() {
-    const { blob, fileName, data } = await exportBackup();
-    const file = new File([blob], fileName, { type: "application/json" });
-    // Mobile: chia sẻ thẳng lên Zalo "Cloud của tôi"/Google Drive; desktop: tải file.
-    if (navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: fileName });
-        return;
-      } catch (e) {
-        if ((e as Error).name === "AbortError") return;
-      }
+  const [exporting, setExporting] = useState<"json" | "excel" | null>(null);
+
+  async function onExport(format: "json" | "excel") {
+    setExporting(format);
+    try {
+      const { blob, fileName } =
+        format === "json" ? await exportBackup() : await (await import("@/lib/export-excel")).exportExcel(await snapshot());
+      // Mobile: chia sẻ thẳng lên Zalo "Cloud của tôi"/Google Drive; desktop: tải file.
+      const result = await shareOrDownloadFile(blob, fileName);
+      if (result === "downloaded") toast.success(`Đã tải ${fileName}`);
+    } catch (e) {
+      toast.error(`Xuất file thất bại: ${(e as Error).message}`);
+    } finally {
+      setExporting(null);
     }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
-    toast.success(`Đã xuất ${data.rooms.length} phòng, ${data.invoices.length} phiếu thu`);
   }
 
   async function onPickFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -76,20 +74,33 @@ export default function BackupPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Xuất file sao lưu</CardTitle>
-            <CardDescription>Toàn bộ phòng, phiếu thu và cài đặt (file .json)</CardDescription>
+            <CardTitle>Xuất dữ liệu</CardTitle>
+            <CardDescription>Toàn bộ phòng và lịch sử phiếu thu</CardDescription>
           </CardHeader>
-          <CardContent>
-            <Button className="w-full" onClick={onExport}>
-              <DownloadIcon data-icon="inline-start" /> Xuất sao lưu
-            </Button>
+          <CardContent className="flex flex-col gap-3">
+            <ExportOption
+              icon={<FileSpreadsheetIcon className="size-6 text-status-paid" />}
+              title="Excel (.xlsx)"
+              description="Xem, in, lọc theo tháng, gửi kế toán. Không dùng để khôi phục."
+              loading={exporting === "excel"}
+              disabled={!!exporting}
+              onClick={() => onExport("excel")}
+            />
+            <ExportOption
+              icon={<FileJsonIcon className="size-6 text-primary" />}
+              title="File sao lưu (.json)"
+              description="Dùng để khôi phục dữ liệu khi đổi máy. Gồm cả cài đặt."
+              loading={exporting === "json"}
+              disabled={!!exporting}
+              onClick={() => onExport("json")}
+            />
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
             <CardTitle>Khôi phục từ file</CardTitle>
-            <CardDescription>Dữ liệu hiện tại trên máy sẽ bị thay thế.</CardDescription>
+            <CardDescription>Chọn file .json đã xuất trước đó. Dữ liệu hiện tại trên máy sẽ bị thay thế.</CardDescription>
           </CardHeader>
           <CardContent>
             <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onPickFile} />
@@ -118,5 +129,30 @@ export default function BackupPage() {
         </AlertDialogContent>
       </AlertDialog>
     </AppShell>
+  );
+}
+
+function ExportOption(props: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  loading: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={props.onClick}
+      disabled={props.disabled}
+      className="flex min-h-16 w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors active:bg-muted disabled:opacity-60"
+    >
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted">{props.icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{props.title}</span>
+        <span className="block text-sm text-muted-foreground">{props.description}</span>
+      </span>
+      {props.loading && <Spinner />}
+    </button>
   );
 }
