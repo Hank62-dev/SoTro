@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BadgeCheckIcon, CrownIcon, RotateCcwIcon } from "lucide-react";
 import { CopyButton } from "@/components/common/copy-button";
+import { PaymentCountdown } from "@/components/licensing/payment-countdown";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -19,7 +20,8 @@ import { activatePro } from "@/lib/repo";
 type Step =
   | { kind: "intro" }
   | { kind: "paying"; order: CreateOrderResult }
-  | { kind: "expired" }
+  /** order: đơn vừa hết hạn — vẫn theo dõi vì khách có thể đã chuyển khoản sát giờ (server vẫn cấp mã). */
+  | { kind: "expired"; order?: CreateOrderResult }
   | { kind: "done"; licenseKey: string };
 
 const BENEFITS = [
@@ -43,21 +45,23 @@ export function UpgradeDialog({ open, onOpenChange }: { open: boolean; onOpenCha
     api.getProPlan().then(setPlan).catch((e: Error) => toast.error(e.message));
   }, [open, plan]);
 
-  // Polling trạng thái đơn hàng cho tới khi webhook SePay báo đã thanh toán.
+  // Polling trạng thái đơn cho tới khi webhook SePay báo đã thanh toán.
+  // Đơn hết hạn vẫn tiếp tục hỏi (khi đang mở hộp thoại): tiền vào muộn thì server vẫn cấp mã.
+  const watched = step.kind === "paying" || (step.kind === "expired" && open) ? (step.order ?? null) : null;
+  const stillPaying = step.kind === "paying";
   useEffect(() => {
-    if (step.kind !== "paying") return;
+    if (!watched) return;
     const deviceId = getDeviceId();
     const timer = setInterval(async () => {
       try {
-        const s = await api.getOrderStatus(step.order.orderCode, deviceId);
-        if (s.status !== ORDER_STATUS.PENDING) localStorage.removeItem(PENDING_ORDER_STORAGE_KEY);
+        const s = await api.getOrderStatus(watched.orderCode, deviceId);
         if (s.status === ORDER_STATUS.PAID && s.licenseKey) {
           clearInterval(timer);
+          localStorage.removeItem(PENDING_ORDER_STORAGE_KEY);
           await activatePro(s.licenseKey);
           setStep({ kind: "done", licenseKey: s.licenseKey });
-        } else if (s.status === ORDER_STATUS.EXPIRED) {
-          clearInterval(timer);
-          setStep({ kind: "expired" });
+        } else if (s.status === ORDER_STATUS.EXPIRED && stillPaying) {
+          setStep({ kind: "expired", order: watched });
         }
       } catch (e) {
         if ((e as ApiError).status === 404) {
@@ -69,7 +73,13 @@ export function UpgradeDialog({ open, onOpenChange }: { open: boolean; onOpenCha
       }
     }, env.orderPollIntervalMs);
     return () => clearInterval(timer);
-  }, [step]);
+  }, [watched, stillPaying]);
+
+  // Hết giờ trên máy → chuyển ngay sang màn hết hạn (không đợi lượt hỏi server kế tiếp).
+  // Giữ đơn trong localStorage: mở lại hộp thoại vẫn nhận được mã nếu tiền vào muộn.
+  const onCountdownExpired = useCallback(() => {
+    setStep((s) => (s.kind === "paying" ? { kind: "expired", order: s.order } : s));
+  }, []);
 
   async function startPayment() {
     setBusy(true);
@@ -86,7 +96,9 @@ export function UpgradeDialog({ open, onOpenChange }: { open: boolean; onOpenCha
 
   function handleOpenChange(o: boolean) {
     onOpenChange(o);
-    if (!o && step.kind !== "paying") setStep({ kind: "intro" });
+    // Đơn đang chờ (kể cả vừa hết hạn) được giữ lại để mở lại vẫn nhận được mã.
+    const keep = step.kind === "paying" || (step.kind === "expired" && !!step.order);
+    if (!o && !keep) setStep({ kind: "intro" });
   }
 
   return (
@@ -124,6 +136,7 @@ export function UpgradeDialog({ open, onOpenChange }: { open: boolean; onOpenCha
 
         {step.kind === "paying" && (
           <div className="flex flex-col items-center gap-3">
+            <PaymentCountdown expiresAt={step.order.expiresAt} onExpired={onCountdownExpired} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={step.order.payment.qrImageUrl} alt="Mã QR thanh toán" className="size-64 rounded-lg border object-contain" />
             <div className="w-full divide-y rounded-xl border text-sm">
@@ -144,9 +157,17 @@ export function UpgradeDialog({ open, onOpenChange }: { open: boolean; onOpenCha
 
         {step.kind === "expired" && (
           <div className="flex flex-col gap-3">
+            {step.order && (
+              <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                <Spinner /> Vẫn đang chờ tiền cho đơn {step.order.orderCode}...
+              </p>
+            )}
             <Alert>
               <AlertTitle>Đơn hàng đã hết hạn</AlertTitle>
-              <AlertDescription>Nếu bạn đã chuyển khoản, mã kích hoạt vẫn được cấp — liên hệ hỗ trợ kèm ảnh giao dịch.</AlertDescription>
+              <AlertDescription>
+                Nếu bạn đã chuyển khoản đúng nội dung, cứ giữ cửa sổ này mở: hệ thống vẫn tự kích hoạt khi nhận được tiền. Nếu chưa chuyển, tạo mã mới để
+                thanh toán.
+              </AlertDescription>
             </Alert>
             <Button onClick={startPayment} disabled={busy}>
               <RotateCcwIcon data-icon="inline-start" /> Tạo mã thanh toán mới
