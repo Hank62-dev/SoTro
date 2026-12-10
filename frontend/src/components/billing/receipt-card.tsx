@@ -1,6 +1,6 @@
 import { forwardRef } from "react";
 import { env } from "@/config/env";
-import { calculateBill } from "@/lib/billing";
+import { calculateBill, extraItemsOf } from "@/lib/billing";
 import { formatMoney, formatMonth, formatNumber } from "@/lib/format";
 import { buildVietQRUrl, rentTransferNote } from "@/lib/vietqr";
 import type { Invoice, LandlordSettings } from "@/types";
@@ -10,14 +10,16 @@ interface Props {
   settings: LandlordSettings;
 }
 
-function Row({ label, detail, amount }: { label: string; detail?: string; amount: number }) {
+function Row({ label, detail, amount, signed }: { label: string; detail?: string; amount: number; signed?: boolean }) {
   return (
     <div className="flex items-start justify-between gap-3 py-2">
       <div className="min-w-0">
         <div className="font-medium">{label}</div>
         {detail && <div className="text-[13px] text-slate-500">{detail}</div>}
       </div>
-      <div className="shrink-0 font-semibold tabular-nums">{formatMoney(amount)}</div>
+      <div className={`shrink-0 font-semibold tabular-nums ${signed && amount < 0 ? "text-emerald-600" : ""}`}>
+        {signed ? `${amount < 0 ? "−" : "+"}${formatMoney(Math.abs(amount))}` : formatMoney(amount)}
+      </div>
     </div>
   );
 }
@@ -68,7 +70,9 @@ export const ReceiptCard = forwardRef<HTMLDivElement, Props>(function ReceiptCar
           amount={b.waterAmount}
         />
         {invoice.serviceFee > 0 && <Row label="Dịch vụ (rác, wifi...)" amount={invoice.serviceFee} />}
-        {invoice.extraFee !== 0 && <Row label={invoice.extraNote || "Khoản khác"} amount={invoice.extraFee} />}
+        {extraItemsOf(invoice).map((x) => (
+          <Row key={x.id} label={x.label} amount={x.amount} signed />
+        ))}
       </div>
 
       {/* Tổng */}

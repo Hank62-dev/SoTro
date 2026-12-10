@@ -49,6 +49,7 @@ const invoiceFields = {
   serviceFee: nonNeg,
   extraFee: z.number().int(),
   extraNote: z.string().optional(),
+  extraItems: z.array(z.object({ id: z.string(), label: z.string(), amount: z.number().int() })).optional(),
   totalAmount: z.number().int(),
   status: z.enum([INVOICE_STATUS.UNPAID, INVOICE_STATUS.PAID]),
   createdAt: z.number(),

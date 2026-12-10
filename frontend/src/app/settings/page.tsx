@@ -6,6 +6,7 @@ import { ConfirmButton } from "@/components/common/confirm-button";
 import { HouseForm } from "@/components/houses/house-form";
 import { AppShell } from "@/components/layout/app-shell";
 import { LicenseCard } from "@/components/licensing/license-card";
+import { ThemeCard } from "@/components/settings/theme-card";
 import { SyncCard } from "@/components/sync/sync-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/config/constants";
@@ -29,7 +30,10 @@ export default function SettingsPage() {
     <AppShell title="Cài đặt">
       {!house ? (
         // Lần đầu: chỉ cần thông tin nhà trọ để bắt đầu
-        <HouseForm house={null} isPro={device.isPro} submitLabel="Lưu & bắt đầu" onSaved={() => router.push(ROUTES.home)} />
+        <div className="flex flex-col gap-4">
+          <HouseForm house={null} isPro={device.isPro} submitLabel="Lưu & bắt đầu" onSaved={() => router.push(ROUTES.home)} />
+          <ThemeCard />
+        </div>
       ) : (
         <div className="flex flex-col gap-4">
           <LicenseCard settings={device} />
@@ -54,6 +58,8 @@ export default function SettingsPage() {
               <Trash2Icon data-icon="inline-start" /> Xoá nhà trọ này
             </ConfirmButton>
           )}
+
+          <ThemeCard />
         </div>
       )}
     </AppShell>

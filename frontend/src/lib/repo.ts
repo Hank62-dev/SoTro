@@ -1,8 +1,8 @@
 import { INVOICE_STATUS, LEGACY_PENDING_LICENSE_STORAGE_KEY, SETTINGS_ID } from "@/config/constants";
-import { calculateBill, type BillInput } from "@/lib/billing";
+import { calculateBill, sumExtras, type BillInput } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { notifyLocalChange } from "@/lib/sync/events";
-import type { DeviceSettings, House, Invoice, Room, SyncTable } from "@/types";
+import type { DeviceSettings, ExtraItem, House, Invoice, Room, SyncTable } from "@/types";
 
 /**
  * Mọi thao tác ghi dữ liệu nghiệp vụ đi qua đây để:
@@ -119,7 +119,7 @@ export async function deleteRoom(id: string) {
 }
 
 // ---------- Phiếu thu ----------
-export type MeterInput = Pick<BillInput, "currElec" | "currWater" | "extraFee"> & { extraNote?: string };
+export type MeterInput = Pick<BillInput, "currElec" | "currWater"> & { extraItems: ExtraItem[] };
 
 /**
  * Tạo/cập nhật phiếu thu tháng `billingMonth` cho phòng.
@@ -143,11 +143,13 @@ export async function upsertInvoice(room: Room, billingMonth: string, input: Met
       serviceFee: room.serviceFee,
       currElec: input.currElec,
       currWater: input.currWater,
-      extraFee: input.extraFee,
+      extraFee: sumExtras(input.extraItems),
     };
 
     if (base.currElec < base.prevElec || base.currWater < base.prevWater)
       throw new Error("Chỉ số mới phải lớn hơn hoặc bằng chỉ số cũ");
+    const totalAmount = calculateBill(base).total;
+    if (totalAmount < 0) throw new Error("Tổng tiền không được âm — kiểm tra lại các khoản giảm trừ");
 
     const invoice: Invoice = {
       ...base,
@@ -157,8 +159,9 @@ export async function upsertInvoice(room: Room, billingMonth: string, input: Met
       roomCode: room.roomCode,
       tenantName: room.tenantName,
       billingMonth,
-      extraNote: input.extraNote?.trim() || undefined,
-      totalAmount: calculateBill(base).total,
+      extraItems: input.extraItems,
+      extraNote: undefined,
+      totalAmount,
       status: existing?.status ?? INVOICE_STATUS.UNPAID,
       createdAt: existing?.createdAt ?? now,
       paidAt: existing?.paidAt,

@@ -70,13 +70,23 @@ export interface Invoice {
   waterPrice: number;
   baseRent: number;
   serviceFee: number;
+  /** Tổng các khoản thu thêm/giảm trừ (có thể âm) — giữ để tương thích bản cũ và tính tổng nhanh. */
   extraFee: number;
+  /** Bản cũ: ghi chú của khoản khác duy nhất. Phiếu mới dùng `extraItems`. */
   extraNote?: string;
+  extraItems?: ExtraItem[];
   totalAmount: number;
   status: InvoiceStatus;
   createdAt: number;
   paidAt?: number;
   updatedAt: number;
+}
+
+/** Một khoản thu thêm (amount > 0) hoặc giảm trừ (amount < 0) trên phiếu thu. */
+export interface ExtraItem {
+  id: string;
+  label: string;
+  amount: number;
 }
 
 export type SyncTable = "houses" | "rooms" | "invoices";

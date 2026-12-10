@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import { SerwistProvider } from "@serwist/turbopack/react";
+import { ThemeProvider } from "next-themes";
 import { SyncProvider } from "@/components/sync/sync-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { env } from "@/config/env";
@@ -30,11 +31,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" className={`${font.variable} h-full antialiased`}>
+    // suppressHydrationWarning: next-themes gắn class "dark" lên <html> trước khi React hydrate.
+    <html lang="vi" className={`${font.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="flex min-h-full flex-col">
-        <SerwistProvider swUrl="/serwist/sw.js">{children}</SerwistProvider>
-        <SyncProvider />
-        <Toaster position="top-center" richColors />
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <SerwistProvider swUrl="/serwist/sw.js">{children}</SerwistProvider>
+          <SyncProvider />
+          <Toaster position="top-center" richColors />
+        </ThemeProvider>
       </body>
     </html>
   );

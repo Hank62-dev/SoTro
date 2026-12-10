@@ -1,4 +1,4 @@
-import type { Invoice } from "@/types";
+import type { ExtraItem, Invoice } from "@/types";
 
 export interface BillInput {
   prevElec: number;
@@ -36,3 +36,11 @@ export function calculateBill(i: BillInput): BillBreakdown {
 }
 
 export const breakdownOf = (inv: Invoice) => calculateBill(inv);
+
+export const sumExtras = (items: Pick<ExtraItem, "amount">[]) => items.reduce((s, i) => s + i.amount, 0);
+
+/** Danh sách khoản khác của phiếu; phiếu tạo bởi bản cũ (một khoản + ghi chú) được quy về một dòng. */
+export function extraItemsOf(inv: Pick<Invoice, "extraItems" | "extraFee" | "extraNote">): ExtraItem[] {
+  if (inv.extraItems) return inv.extraItems;
+  return inv.extraFee ? [{ id: "legacy", label: inv.extraNote || "Khoản khác", amount: inv.extraFee }] : [];
+}

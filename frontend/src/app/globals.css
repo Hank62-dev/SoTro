@@ -135,6 +135,14 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  /* Nền tối ánh xanh navy cho đồng bộ với màu thương hiệu */
+  --background: oklch(0.165 0.02 262);
+  --card: oklch(0.215 0.025 262);
+  --popover: oklch(0.215 0.025 262);
+  --secondary: oklch(0.275 0.03 262);
+  --muted: oklch(0.275 0.03 262);
+  --accent: oklch(0.275 0.03 262);
+  --muted-foreground: oklch(0.72 0.025 262);
   --primary: oklch(0.707 0.165 254.624);
   --primary-foreground: oklch(0.205 0 0);
   --brand-gradient-from: oklch(0.488 0.243 264.376);

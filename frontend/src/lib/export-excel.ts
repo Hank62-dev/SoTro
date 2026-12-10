@@ -2,8 +2,8 @@ import type { Worksheet } from "exceljs";
 import { BACKUP_FILE_PREFIX, INVOICE_STATUS, ROOM_BILL_STATE_META } from "@/config/constants";
 import { env } from "@/config/env";
 import type { BackupFile } from "@/lib/backup";
-import { calculateBill } from "@/lib/billing";
-import { formatMonth, localDateStamp } from "@/lib/format";
+import { calculateBill, extraItemsOf } from "@/lib/billing";
+import { formatMonth, formatNumber, localDateStamp } from "@/lib/format";
 
 const MONEY = "#,##0";
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -87,8 +87,8 @@ export async function exportExcel(data: BackupFile): Promise<{ blob: Blob; fileN
     { header: "Tiền nước", key: "waterAmount", width: 13 },
     { header: "Tiền phòng", key: "baseRent", width: 14 },
     { header: "Dịch vụ", key: "serviceFee", width: 12 },
-    { header: "Khoản khác", key: "extraFee", width: 12 },
-    { header: "Ghi chú", key: "extraNote", width: 20 },
+    { header: "Thu thêm / giảm trừ", key: "extraFee", width: 14 },
+    { header: "Chi tiết khoản khác", key: "extraNote", width: 32 },
     { header: "Tổng cộng", key: "total", width: 15 },
     { header: "Trạng thái", key: "status", width: 15 },
     { header: "Ngày thu", key: "paidAt", width: 18 },
@@ -113,7 +113,7 @@ export async function exportExcel(data: BackupFile): Promise<{ blob: Blob; fileN
       baseRent: i.baseRent,
       serviceFee: i.serviceFee,
       extraFee: i.extraFee,
-      extraNote: i.extraNote ?? "",
+      extraNote: extraItemsOf(i).map((x) => `${x.label}: ${x.amount > 0 ? "+" : ""}${formatNumber(x.amount)}`).join("; "),
       total: i.totalAmount,
       status: ROOM_BILL_STATE_META[i.status].label,
       paidAt: i.paidAt ? toExcelLocalDate(i.paidAt) : null,
