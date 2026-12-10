@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { AlarmClockIcon, ChevronRightIcon, LockIcon, MessageCircleIcon, ReceiptTextIcon } from "lucide-react";
+import { AlarmClockIcon, ChevronRightIcon, FileWarningIcon, LockIcon, MessageCircleIcon, ReceiptTextIcon } from "lucide-react";
+import { DebtNoticeCard } from "@/components/billing/debt-notice-card";
 import { PaidToggleButton } from "@/components/billing/paid-toggle-button";
+import { ShareImageDrawer } from "@/components/billing/share-image-drawer";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { formatMoney, formatMonth } from "@/lib/format";
-import { buildDebtMessage, groupDebtsByRoom } from "@/lib/reminder";
+import { buildDebtMessage, groupDebtsByRoom, type DebtGroup } from "@/lib/reminder";
 import { shareOrCopyText } from "@/lib/share";
 import type { Invoice, LandlordSettings } from "@/types";
 
@@ -22,7 +24,8 @@ interface Props {
 /** Nhắc nợ (Pro): gom phiếu chưa thu của các tháng trước theo phòng, gửi tin nhắc kèm số tài khoản. */
 export function DebtCard({ settings, overdue, onUpgrade, onShowReceipt }: Props) {
   const [open, setOpen] = useState(false);
-  if (overdue.length === 0) return null;
+  const [notice, setNotice] = useState<DebtGroup | null>(null);
+  if (overdue.length === 0 && !notice) return null;
 
   const groups = groupDebtsByRoom(overdue);
   const total = groups.reduce((s, g) => s + g.total, 0);
@@ -34,6 +37,7 @@ export function DebtCard({ settings, overdue, onUpgrade, onShowReceipt }: Props)
 
   return (
     <>
+      {overdue.length > 0 && (
       <button
         type="button"
         onClick={() => (settings.isPro ? setOpen(true) : onUpgrade())}
@@ -52,6 +56,7 @@ export function DebtCard({ settings, overdue, onUpgrade, onShowReceipt }: Props)
         </span>
         {settings.isPro ? <ChevronRightIcon className="size-5 text-muted-foreground" /> : <LockIcon className="size-4 text-muted-foreground" />}
       </button>
+      )}
 
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent className="data-[vaul-drawer-direction=bottom]:max-h-[94dvh]">
@@ -98,14 +103,43 @@ export function DebtCard({ settings, overdue, onUpgrade, onShowReceipt }: Props)
                   ))}
                 </ul>
 
-                <Button className="mt-2 w-full" variant="secondary" onClick={() => remind(buildDebtMessage(settings, g))}>
-                  <MessageCircleIcon data-icon="inline-start" /> Gửi tin nhắc nợ
-                </Button>
+                <div className="mt-2 grid grid-cols-[1fr_auto] gap-2">
+                  <Button
+                    onClick={() => {
+                      setOpen(false);
+                      setNotice(g);
+                    }}
+                  >
+                    <FileWarningIcon data-icon="inline-start" /> Gửi phiếu nhắc nợ
+                  </Button>
+                  <Button variant="secondary" size="icon" aria-label="Chỉ gửi tin nhắn" onClick={() => remind(buildDebtMessage(settings, g))}>
+                    <MessageCircleIcon />
+                  </Button>
+                </div>
               </div>
             ))}
           </div>
         </DrawerContent>
       </Drawer>
+
+      {notice && (
+        <ShareImageDrawer
+          open
+          onOpenChange={(o) => {
+            if (o) return;
+            setNotice(null);
+            setOpen(true); // quay lại danh sách nợ
+          }}
+          title={`Phiếu nhắc nợ ${notice.roomCode}`}
+          description={`${notice.invoices.length} tháng · ${formatMoney(notice.total)}. Gửi ảnh này cho khách qua Zalo/Messenger.`}
+          deps={[notice, settings]}
+          fileName={`nhac-no-${notice.roomCode}`}
+          shareText={buildDebtMessage(settings, notice)}
+          sendLabel="Gửi phiếu nhắc nợ"
+        >
+          {(ref) => <DebtNoticeCard ref={ref} group={notice} settings={settings} />}
+        </ShareImageDrawer>
+      )}
     </>
   );
 }

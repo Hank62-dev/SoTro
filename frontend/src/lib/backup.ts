@@ -67,6 +67,7 @@ const backupV2Schema = z.object({
   invoices: z.array(z.object({ ...invoiceFields, houseId: z.string(), updatedAt: z.number() })),
 });
 export type BackupFile = z.infer<typeof backupV2Schema>;
+export { backupV2Schema };
 
 /** File của bản cũ: một nhà, thông tin nhà nằm trong "settings". */
 const backupV1Schema = z.object({
@@ -124,6 +125,11 @@ export async function parseBackup(file: File): Promise<BackupFile> {
   } catch {
     throw new Error("File không phải JSON hợp lệ");
   }
+  return validateBackup(json);
+}
+
+/** Kiểm tra + nâng cấp nội dung sao lưu (JSON đã parse) lên định dạng hiện tại. */
+export function validateBackup(json: unknown): BackupFile {
   const v2 = backupV2Schema.safeParse(json);
   if (v2.success) return v2.data;
   const v1 = backupV1Schema.safeParse(json);

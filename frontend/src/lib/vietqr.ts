@@ -34,3 +34,15 @@ export function rentTransferNote(roomCode: string, billingMonth: string): string
   const month = Number(billingMonth.split("-")[1]);
   return sanitizeTransferNote(`${roomCode.replace(/[^A-Za-z0-9]/g, "")} T${month}`);
 }
+
+/**
+ * Nội dung CK gộp nhiều tháng nợ: "P101 T10 T11 T12"; quá dài thì rút gọn thành khoảng "P101 T3 T12".
+ * Tháng lấy theo thứ tự tăng dần.
+ */
+export function debtTransferNote(roomCode: string, billingMonths: string[]): string {
+  const code = roomCode.replace(/[^A-Za-z0-9]/g, "");
+  const months = [...billingMonths].sort().map((m) => `T${Number(m.split("-")[1])}`);
+  const full = `${code} ${months.join(" ")}`;
+  if (full.length <= env.transferNoteMaxLength) return sanitizeTransferNote(full);
+  return sanitizeTransferNote(`${code} ${months[0]} ${months[months.length - 1]}`);
+}

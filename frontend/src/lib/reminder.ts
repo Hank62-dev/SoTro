@@ -1,5 +1,5 @@
 import { formatMoney, formatMonth } from "@/lib/format";
-import { rentTransferNote } from "@/lib/vietqr";
+import { debtTransferNote } from "@/lib/vietqr";
 import type { House, Invoice } from "@/types";
 
 export interface DebtGroup {
@@ -22,17 +22,19 @@ export function groupDebtsByRoom(invoices: Invoice[]): DebtGroup[] {
   return [...map.values()].sort((a, b) => b.total - a.total);
 }
 
+/** Nội dung chuyển khoản cho cả khoản nợ gộp của một phòng. */
+export const debtNoteOf = (g: DebtGroup) => debtTransferNote(g.roomCode, g.invoices.map((i) => i.billingMonth));
+
 /** Tin nhắn nhắc nợ lịch sự, kèm thông tin chuyển khoản — dán thẳng vào Zalo/Messenger. */
 export function buildDebtMessage(house: Pick<House, "houseName" | "bankShortName" | "accountNumber" | "accountName">, g: DebtGroup): string {
   const lines = g.invoices.map((i) => `- Tháng ${formatMonth(i.billingMonth)}: ${formatMoney(i.totalAmount)}`);
-  const notes = g.invoices.map((i) => rentTransferNote(i.roomCode, i.billingMonth)).join(", ");
   return [
     `Chào ${g.tenantName}, ${house.houseName} xin nhắc phòng ${g.roomCode} còn tiền phòng chưa thanh toán:`,
     ...lines,
     g.invoices.length > 1 ? `Tổng cộng: ${formatMoney(g.total)}` : null,
     "",
     `Chuyển khoản: ${house.bankShortName} - ${house.accountNumber} - ${house.accountName}`,
-    `Nội dung: ${notes}`,
+    `Nội dung: ${debtNoteOf(g)}`,
     "Nếu đã thanh toán, vui lòng bỏ qua tin này. Cảm ơn!",
   ]
     .filter((l) => l !== null)

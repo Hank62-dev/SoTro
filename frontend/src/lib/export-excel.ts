@@ -1,5 +1,5 @@
 import type { Worksheet } from "exceljs";
-import { BACKUP_FILE_PREFIX, INVOICE_STATUS, ROOM_BILL_STATE_META } from "@/config/constants";
+import { BACKUP_FILE_PREFIX, EXCEL_BACKUP_CHUNK, EXCEL_BACKUP_SHEET, INVOICE_STATUS, ROOM_BILL_STATE_META } from "@/config/constants";
 import { env } from "@/config/env";
 import type { BackupFile } from "@/lib/backup";
 import { calculateBill, extraItemsOf } from "@/lib/billing";
@@ -24,7 +24,8 @@ function styleSheet(ws: Worksheet, moneyColumns: string[]) {
 }
 
 /**
- * Xuất Excel để xem/in/gửi kế toán. Chỉ để đọc — khôi phục dữ liệu vẫn dùng file JSON.
+ * Xuất Excel để xem/in/gửi kế toán. Kèm sheet ẩn chứa bản sao lưu đầy đủ → chọn lại file này ở mục
+ * "Khôi phục" là lấy lại được toàn bộ dữ liệu (xem lib/import-excel.ts).
  * ExcelJS (~1MB) được tải động khi bấm xuất, không làm nặng lần mở app.
  */
 export async function exportExcel(data: BackupFile): Promise<{ blob: Blob; fileName: string }> {
@@ -138,6 +139,11 @@ export async function exportExcel(data: BackupFile): Promise<{ blob: Blob; fileN
   for (const r of [...data.rooms].sort((a, b) => byHouse(a, b) || a.sortOrder - b.sortOrder))
     rooms.addRow({ ...r, house: houseName.get(r.houseId) ?? "", tenantPhone: r.tenantPhone ?? "" });
   styleSheet(rooms, ["baseRent", "serviceFee"]);
+
+  // --- Sheet ẩn: bản sao lưu JSON đầy đủ (veryHidden: không hiện cả trong menu "Bỏ ẩn" của Excel) ---
+  const hidden = wb.addWorksheet(EXCEL_BACKUP_SHEET, { state: "veryHidden" });
+  const json = JSON.stringify(data);
+  for (let i = 0; i < json.length; i += EXCEL_BACKUP_CHUNK) hidden.addRow([json.slice(i, i + EXCEL_BACKUP_CHUNK)]);
 
   const buffer = await wb.xlsx.writeBuffer();
   const stamp = localDateStamp(new Date(data.exportedAt));

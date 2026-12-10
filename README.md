@@ -30,10 +30,10 @@ xuất ảnh phiếu thu kèm mã VietQR để khách quét là chuyển khoản
 | **Gửi thẳng Zalo** | Dùng Web Share API để mở menu chia sẻ của điện thoại; trên máy tính thì tải ảnh về. |
 | **Theo dõi công nợ** | Xem theo từng tháng, lọc *Chưa chốt / Chờ thu / Đã thu*, có thanh tiến độ tiền đã thu. |
 | **Dùng được khi mất sóng** | Cài như app (PWA). Toàn bộ dữ liệu nằm trong máy, vẫn chốt số được ở tầng hầm. |
-| **Sao lưu & Excel** | Xuất file JSON để khôi phục khi đổi máy, hoặc Excel (tổng hợp tháng, chi tiết phiếu, danh sách phòng). |
+| **Sao lưu & Excel** | Xuất file JSON hoặc Excel (tổng hợp tháng, chi tiết phiếu, danh sách phòng). Khôi phục được từ cả hai: file Excel kèm sheet ẩn chứa bản sao lưu đầy đủ; Excel cũ hoặc tự điền theo mẫu thì app dựng lại phòng và phiếu thu. |
 | **Nhiều nhà trọ** | Mỗi nhà có tên, tài khoản nhận tiền và đơn giá riêng; chạm tên nhà trên đầu trang để chuyển. |
 | **Đồng bộ nhiều máy** | Dùng chung dữ liệu trên điện thoại và máy tính. Dữ liệu được **mã hoá đầu-cuối** trước khi rời máy. |
-| **Nhắc nợ** *(Pro)* | Gom các tháng chưa thu theo phòng, gửi tin nhắc kèm số tài khoản và nội dung chuyển khoản. |
+| **Nhắc nợ** *(Pro)* | Gom các tháng chưa thu theo phòng, gửi phiếu nhắc nợ (ảnh có QR đúng tổng nợ) hoặc tin nhắn kèm số tài khoản. |
 | **Gửi phiếu hàng loạt** *(Pro)* | Tạo ảnh phiếu của mọi phòng chờ thu và gửi một lần (VD: vào nhóm Zalo của nhà trọ). |
 | **Báo cáo năm** *(Pro)* | Tổng thu, còn nợ, điện nước đã dùng, doanh thu theo tháng và theo phòng. |
 | **Phiếu mang thương hiệu** *(Pro)* | Logo nhà trọ ở đầu phiếu, lời nhắn riêng thay dòng quảng cáo ở cuối phiếu. |

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { FileJsonIcon, FileSpreadsheetIcon, ShieldCheckIcon, UploadIcon } from "lucide-react";
+import { FileJsonIcon, FileSpreadsheetIcon, ShieldCheckIcon, UploadIcon, TriangleAlertIcon } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -25,7 +25,8 @@ import { formatDateTime } from "@/lib/format";
 
 export default function BackupPage() {
   const fileRef = useRef<HTMLInputElement>(null);
-  const [pending, setPending] = useState<BackupFile | null>(null);
+  // exact=false: dựng lại từ Excel (không có sheet sao lưu ẩn) → hiện cảnh báo
+  const [pending, setPending] = useState<{ data: BackupFile; exact: boolean; warnings: string[] } | null>(null);
 
   const [exporting, setExporting] = useState<"json" | "excel" | null>(null);
 
@@ -49,7 +50,12 @@ export default function BackupPage() {
     e.target.value = "";
     if (!file) return;
     try {
-      setPending(await parseBackup(file));
+      const isExcel = /\.xlsx$/i.test(file.name) || file.type.includes("spreadsheetml");
+      setPending(
+        isExcel
+          ? await (await import("@/lib/import-excel")).parseExcelBackup(file)
+          : { data: await parseBackup(file), exact: true, warnings: [] },
+      );
     } catch (err) {
       toast.error((err as Error).message);
     }
@@ -57,7 +63,7 @@ export default function BackupPage() {
 
   async function confirmRestore() {
     if (!pending) return;
-    const { licenseKeyToActivate } = await restoreBackup(pending);
+    const { licenseKeyToActivate } = await restoreBackup(pending.data);
     toast.success("Đã khôi phục dữ liệu");
     setPending(null);
     // File sao lưu từ máy Pro → kích hoạt luôn máy này bằng mã trong file (server kiểm tra giới hạn thiết bị).
@@ -93,7 +99,7 @@ export default function BackupPage() {
             <ExportOption
               icon={<FileSpreadsheetIcon className="size-6 text-status-paid" />}
               title="Excel (.xlsx)"
-              description="Xem, in, lọc theo tháng, gửi kế toán. Không dùng để khôi phục."
+              description="Xem, in, lọc theo tháng, gửi kế toán. Cũng dùng để khôi phục được."
               loading={exporting === "excel"}
               disabled={!!exporting}
               onClick={() => onExport("excel")}
@@ -112,10 +118,10 @@ export default function BackupPage() {
         <Card>
           <CardHeader>
             <CardTitle>Khôi phục từ file</CardTitle>
-            <CardDescription>Chọn file .json đã xuất trước đó. Dùng để chuyển dữ liệu sang máy mới. Dữ liệu hiện tại trên máy sẽ bị thay thế; trạng thái Pro của máy được giữ nguyên.</CardDescription>
+            <CardDescription>Chọn file sao lưu (.json) hoặc file Excel (.xlsx) đã xuất trước đó. Dữ liệu hiện tại trên máy sẽ bị thay thế; trạng thái Pro của máy được giữ nguyên.</CardDescription>
           </CardHeader>
           <CardContent>
-            <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onPickFile} />
+            <input ref={fileRef} type="file" accept="application/json,.json,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={onPickFile} />
             <Button variant="outline" className="w-full" onClick={() => fileRef.current?.click()}>
               <UploadIcon data-icon="inline-start" /> Chọn file sao lưu
             </Button>
@@ -129,9 +135,25 @@ export default function BackupPage() {
             <AlertDialogTitle>Khôi phục bản sao lưu?</AlertDialogTitle>
             <AlertDialogDescription>
               {pending &&
-                `Bản sao lưu lúc ${formatDateTime(pending.exportedAt)}: ${pending.rooms.length} phòng, ${pending.invoices.length} phiếu thu. Toàn bộ dữ liệu hiện tại sẽ bị ghi đè.`}
+                (pending.exact
+                  ? `Bản sao lưu lúc ${formatDateTime(pending.data.exportedAt)}: `
+                  : "Đọc từ bảng Excel: ") +
+                  `${pending.data.houses.length} nhà, ${pending.data.rooms.length} phòng, ${pending.data.invoices.length} phiếu thu. Toàn bộ dữ liệu hiện tại sẽ bị ghi đè.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {pending && pending.warnings.length > 0 && (
+            <Alert>
+              <TriangleAlertIcon />
+              <AlertTitle>Cần lưu ý</AlertTitle>
+              <AlertDescription>
+                <ul className="list-disc pl-4">
+                  {pending.warnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              </AlertDescription>
+            </Alert>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel>Huỷ</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={confirmRestore}>

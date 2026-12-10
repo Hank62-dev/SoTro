@@ -35,6 +35,10 @@ export const PENDING_ORDER_STORAGE_KEY = "rentbill.pendingOrder";
 export const LEGACY_PENDING_LICENSE_STORAGE_KEY = "rentbill.pendingLicense";
 /** v2: nhiều nhà trọ. Vẫn đọc được file v1 (một nhà). */
 export const BACKUP_FORMAT_VERSION = 2;
+/** Sheet ẩn trong file Excel xuất ra, chứa bản sao lưu JSON đầy đủ để khôi phục. */
+export const EXCEL_BACKUP_SHEET = "_sotro_backup";
+/** Excel giới hạn 32.767 ký tự/ô → chia JSON thành nhiều ô. */
+export const EXCEL_BACKUP_CHUNK = 30000;
 /** Định dạng dữ liệu (trước khi mã hoá) gửi lên mây. */
 export const SYNC_PAYLOAD_FORMAT = 1;
 export const BACKUP_FILE_PREFIX = "tronhanh-backup";
