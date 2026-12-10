@@ -14,6 +14,14 @@ const schema = z.object({
   apiBaseUrl: z.url(),
   orderPollIntervalMs: z.coerce.number().int().min(1000),
   freeRoomLimit: z.coerce.number().int().min(1),
+  // Các biến thêm sau có mặc định để bản deploy cũ không hỏng khi chưa khai báo.
+  freeHouseLimit: z.coerce.number().int().min(1).default(1),
+  /** Số vòng PBKDF2 khi tạo bản đồng bộ MỚI (bản cũ giữ số vòng đã lưu trong keyParams). */
+  syncKdfIterations: z.coerce.number().int().min(100_000).default(600_000),
+  syncDebounceMs: z.coerce.number().int().min(500).default(2000),
+  /** Chu kỳ kéo dữ liệu từ máy khác khi app đang mở. */
+  syncPollIntervalMs: z.coerce.number().int().min(5000).default(30_000),
+  syncMinPassphraseLength: z.coerce.number().int().min(6).default(8),
   vietqrBanksApiUrl: z.url(),
   vietqrImageBaseUrl: z.url(),
   vietqrTemplate: z.string().min(1),
@@ -33,6 +41,11 @@ const parsed = schema.safeParse({
   apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
   orderPollIntervalMs: process.env.NEXT_PUBLIC_ORDER_POLL_INTERVAL_MS,
   freeRoomLimit: process.env.NEXT_PUBLIC_FREE_ROOM_LIMIT,
+  freeHouseLimit: process.env.NEXT_PUBLIC_FREE_HOUSE_LIMIT,
+  syncKdfIterations: process.env.NEXT_PUBLIC_SYNC_KDF_ITERATIONS,
+  syncDebounceMs: process.env.NEXT_PUBLIC_SYNC_DEBOUNCE_MS,
+  syncPollIntervalMs: process.env.NEXT_PUBLIC_SYNC_POLL_INTERVAL_MS,
+  syncMinPassphraseLength: process.env.NEXT_PUBLIC_SYNC_MIN_PASSPHRASE_LENGTH,
   vietqrBanksApiUrl: process.env.NEXT_PUBLIC_VIETQR_BANKS_API_URL,
   vietqrImageBaseUrl: process.env.NEXT_PUBLIC_VIETQR_IMAGE_BASE_URL,
   vietqrTemplate: process.env.NEXT_PUBLIC_VIETQR_TEMPLATE,

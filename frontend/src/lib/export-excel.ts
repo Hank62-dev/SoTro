@@ -33,36 +33,46 @@ export async function exportExcel(data: BackupFile): Promise<{ blob: Blob; fileN
   wb.creator = env.appName;
   wb.created = new Date(data.exportedAt);
 
+  const houseName = new Map(data.houses.map((h) => [h.id, h.houseName]));
+  const houseOrder = new Map(data.houses.map((h) => [h.id, h.sortOrder]));
   const roomOrder = new Map(data.rooms.map((r) => [r.id, r.sortOrder]));
+  const byHouse = (a: { houseId: string }, b: { houseId: string }) => (houseOrder.get(a.houseId) ?? 0) - (houseOrder.get(b.houseId) ?? 0);
   const invoices = [...data.invoices].sort(
-    (a, b) => b.billingMonth.localeCompare(a.billingMonth) || (roomOrder.get(a.roomId) ?? 0) - (roomOrder.get(b.roomId) ?? 0),
+    (a, b) =>
+      b.billingMonth.localeCompare(a.billingMonth) ||
+      byHouse(a, b) ||
+      (roomOrder.get(a.roomId) ?? 0) - (roomOrder.get(b.roomId) ?? 0),
   );
 
   // --- Sheet 1: Tổng hợp theo tháng ---
   const summary = wb.addWorksheet("Tổng hợp tháng");
   summary.columns = [
     { header: "Tháng", key: "month", width: 12 },
+    { header: "Nhà trọ", key: "house", width: 22 },
     { header: "Số phiếu", key: "count", width: 10 },
     { header: "Phải thu", key: "expected", width: 16 },
     { header: "Đã thu", key: "collected", width: 16 },
     { header: "Còn nợ", key: "debt", width: 16 },
   ];
-  const byMonth = new Map<string, { count: number; expected: number; collected: number }>();
+  // Mỗi dòng = một nhà trong một tháng (invoices đã sắp theo tháng rồi theo nhà).
+  const byMonth = new Map<string, { month: string; houseId: string; count: number; expected: number; collected: number }>();
   for (const i of invoices) {
-    const m = byMonth.get(i.billingMonth) ?? { count: 0, expected: 0, collected: 0 };
+    const k = `${i.billingMonth}|${i.houseId}`;
+    const m = byMonth.get(k) ?? { month: i.billingMonth, houseId: i.houseId, count: 0, expected: 0, collected: 0 };
     m.count += 1;
     m.expected += i.totalAmount;
     if (i.status === INVOICE_STATUS.PAID) m.collected += i.totalAmount;
-    byMonth.set(i.billingMonth, m);
+    byMonth.set(k, m);
   }
-  for (const [month, m] of byMonth)
-    summary.addRow({ month: formatMonth(month), ...m, debt: m.expected - m.collected });
+  for (const { month, houseId, ...m } of byMonth.values())
+    summary.addRow({ month: formatMonth(month), house: houseName.get(houseId) ?? "", ...m, debt: m.expected - m.collected });
   styleSheet(summary, ["expected", "collected", "debt"]);
 
   // --- Sheet 2: Chi tiết phiếu thu ---
   const inv = wb.addWorksheet("Phiếu thu");
   inv.columns = [
     { header: "Tháng", key: "month", width: 10 },
+    { header: "Nhà trọ", key: "house", width: 20 },
     { header: "Phòng", key: "room", width: 10 },
     { header: "Khách thuê", key: "tenant", width: 22 },
     { header: "Điện cũ", key: "prevElec", width: 10 },
@@ -87,6 +97,7 @@ export async function exportExcel(data: BackupFile): Promise<{ blob: Blob; fileN
     const b = calculateBill(i);
     inv.addRow({
       month: formatMonth(i.billingMonth),
+      house: houseName.get(i.houseId) ?? "",
       room: i.roomCode,
       tenant: i.tenantName,
       prevElec: i.prevElec,
@@ -115,6 +126,7 @@ export async function exportExcel(data: BackupFile): Promise<{ blob: Blob; fileN
   // --- Sheet 3: Danh sách phòng ---
   const rooms = wb.addWorksheet("Phòng");
   rooms.columns = [
+    { header: "Nhà trọ", key: "house", width: 20 },
     { header: "Phòng", key: "roomCode", width: 10 },
     { header: "Khách thuê", key: "tenantName", width: 22 },
     { header: "SĐT", key: "tenantPhone", width: 14 },
@@ -123,7 +135,8 @@ export async function exportExcel(data: BackupFile): Promise<{ blob: Blob; fileN
     { header: "Chỉ số điện cuối", key: "lastElecIndex", width: 16 },
     { header: "Chỉ số nước cuối", key: "lastWaterIndex", width: 16 },
   ];
-  for (const r of [...data.rooms].sort((a, b) => a.sortOrder - b.sortOrder)) rooms.addRow({ ...r, tenantPhone: r.tenantPhone ?? "" });
+  for (const r of [...data.rooms].sort((a, b) => byHouse(a, b) || a.sortOrder - b.sortOrder))
+    rooms.addRow({ ...r, house: houseName.get(r.houseId) ?? "", tenantPhone: r.tenantPhone ?? "" });
   styleSheet(rooms, ["baseRent", "serviceFee"]);
 
   const buffer = await wb.xlsx.writeBuffer();

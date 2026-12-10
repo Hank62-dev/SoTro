@@ -47,7 +47,7 @@ export function RoomForm({ room, settings, onDone }: Props) {
   async function onSubmit(v: Values) {
     const input: RoomInput = { ...v, tenantPhone: v.tenantPhone || undefined };
     if (room) await updateRoom(room.id, input);
-    else await addRoom(input);
+    else if (settings) await addRoom(settings.id, input);
     toast.success(room ? "Đã cập nhật phòng" : `Đã thêm phòng ${v.roomCode}`);
     onDone();
   }

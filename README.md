@@ -31,12 +31,15 @@ xuất ảnh phiếu thu kèm mã VietQR để khách quét là chuyển khoản
 | **Theo dõi công nợ** | Xem theo từng tháng, lọc *Chưa chốt / Chờ thu / Đã thu*, có thanh tiến độ tiền đã thu. |
 | **Dùng được khi mất sóng** | Cài như app (PWA). Toàn bộ dữ liệu nằm trong máy, vẫn chốt số được ở tầng hầm. |
 | **Sao lưu & Excel** | Xuất file JSON để khôi phục khi đổi máy, hoặc Excel (tổng hợp tháng, chi tiết phiếu, danh sách phòng). |
+| **Nhiều nhà trọ** | Mỗi nhà có tên, tài khoản nhận tiền và đơn giá riêng; chạm tên nhà trên đầu trang để chuyển. |
+| **Đồng bộ nhiều máy** | Dùng chung dữ liệu trên điện thoại và máy tính. Dữ liệu được **mã hoá đầu-cuối** trước khi rời máy. |
 | **Bản Pro** | Thanh toán một lần bằng VietQR, tự kích hoạt qua webhook SePay. Mỗi mã dùng được trên tối đa 3 thiết bị. |
 
 ### Quyền riêng tư
 
-Tên khách thuê, số phòng, chỉ số và lịch sử hoá đơn **chỉ lưu trên thiết bị của chủ trọ** (IndexedDB).
-Máy chủ không nhận dữ liệu nghiệp vụ nào, chỉ xử lý đơn mua bản Pro và mã kích hoạt.
+Tên khách thuê, số phòng, chỉ số và lịch sử hoá đơn **lưu trên thiết bị của chủ trọ** (IndexedDB).
+Khi bật đồng bộ (bản Pro), dữ liệu được mã hoá AES-256-GCM ngay trên máy bằng khoá sinh từ mật khẩu đồng bộ
+(PBKDF2-SHA256, 600.000 vòng). Máy chủ chỉ giữ khối dữ liệu đã mã hoá, không có khoá để đọc.
 Nhờ vậy ứng dụng giảm tối đa rủi ro về bảo vệ dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP).
 
 ---
@@ -60,6 +63,13 @@ Nhờ vậy ứng dụng giảm tối đa rủi ro về bảo vệ dữ liệu c
 2. Chủ trọ chuyển khoản với nội dung `SOTRO TN123456` (tiền tố đổi được qua `Licensing:TransferContentPrefix`).
 3. SePay gọi `POST /api/webhooks/sepay`. Backend kiểm tra API key, số tiền và chống xử lý trùng, rồi cấp license.
 4. App hỏi trạng thái đơn qua `GET /api/orders/{code}/status` cho tới khi nhận được mã `PRO-XXXX-XXXX-XXXX`.
+
+**Đồng bộ nhiều máy (Pro)**
+
+1. Máy đầu tiên tạo mật khẩu đồng bộ; các máy sau nhập mã Pro rồi nhập đúng mật khẩu đó.
+2. Mỗi lượt: `POST /api/sync/pull` → giải mã → gộp với dữ liệu trên máy → mã hoá → `POST /api/sync/push` kèm phiên bản đã đọc.
+3. Máy khác vừa ghi (409) → kéo lại và gộp tiếp. Gộp theo từng bản ghi: bản sửa sau thắng; bản ghi đã xoá được ghi dấu để không "sống lại".
+4. Chỉ thiết bị đã kích hoạt với mã Pro mới đọc/ghi được bản đồng bộ của mã đó.
 
 ---
 
@@ -135,7 +145,8 @@ pnpm dev            # http://localhost:3000
 | `NEXT_PUBLIC_THEME_COLOR` | Màu thanh trạng thái khi cài app (đặt trong ngoặc kép, ví dụ `"#2563eb"`) |
 | `NEXT_PUBLIC_API_BASE_URL` | URL backend |
 | `NEXT_PUBLIC_ORDER_POLL_INTERVAL_MS` | Chu kỳ hỏi trạng thái đơn hàng |
-| `NEXT_PUBLIC_FREE_ROOM_LIMIT` | Số phòng tối đa ở bản Free |
+| `NEXT_PUBLIC_FREE_ROOM_LIMIT`, `NEXT_PUBLIC_FREE_HOUSE_LIMIT` | Số phòng / số nhà tối đa ở bản Free |
+| `NEXT_PUBLIC_SYNC_*` | Đồng bộ: số vòng PBKDF2, độ trễ trước khi đẩy, chu kỳ kéo, độ dài mật khẩu tối thiểu (có mặc định) |
 | `NEXT_PUBLIC_VIETQR_*` | API danh sách ngân hàng, URL ảnh QR, template, định dạng ảnh (`svg`) |
 | `NEXT_PUBLIC_BANKS_CACHE_HOURS` | Số giờ giữ danh sách ngân hàng trong máy |
 | `NEXT_PUBLIC_TRANSFER_NOTE_MAX_LENGTH` | Độ dài tối đa nội dung chuyển khoản |
@@ -153,6 +164,7 @@ Khi đặt bằng biến môi trường, dùng `__` thay cho dấu `:`, ví dụ
 | `Payee:*` | Ngân hàng, số tài khoản, tên chủ tài khoản nhận tiền bản quyền |
 | `Sepay:WebhookApiKey` | Khoá xác thực webhook (**bí mật**) |
 | `Cors:AllowedOrigins` | Các domain frontend được phép gọi API |
+| `Sync:MaxPayloadBytes` | Dung lượng tối đa một bản đồng bộ (mặc định 5 MB) |
 | `RateLimiting:*` | Giới hạn số request mỗi phút trên mỗi IP cho từng endpoint |
 
 ---

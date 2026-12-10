@@ -1,7 +1,8 @@
 import type { InvoiceStatus } from "@/config/constants";
 
-export interface LandlordSettings {
-  id: "default";
+/** Một nhà trọ: thông tin in trên phiếu thu + đơn giá mặc định. Được đồng bộ giữa các máy. */
+export interface House {
+  id: string;
   houseName: string;
   bankBin: string;
   /** Tên ngắn ngân hàng (VD "MBBank"), lưu kèm để hiển thị offline. */
@@ -12,12 +13,35 @@ export interface LandlordSettings {
   defaultWaterPrice: number;
   defaultServiceFee: number;
   footerNote: string;
+  sortOrder: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Trạng thái đồng bộ của thiết bị (khoá giải mã lưu riêng, không nằm ở đây). */
+export interface SyncState {
+  /** Tham số sinh khoá của bản trên mây mà khoá hiện tại ứng với. */
+  keyParams: string;
+  /** Phiên bản trên mây đã gộp gần nhất. */
+  version: number;
+  lastSyncedAt?: number;
+}
+
+/** Cấu hình riêng của THIẾT BỊ — không đồng bộ, không nằm trong file sao lưu. */
+export interface DeviceSettings {
+  id: "default";
   isPro: boolean;
   licenseKey?: string;
+  activeHouseId?: string;
+  sync?: SyncState;
 }
+
+/** Nhà đang chọn + trạng thái Pro của máy: dữ liệu mà form/phiếu thu cần. */
+export type LandlordSettings = House & { isPro: boolean };
 
 export interface Room {
   id: string;
+  houseId: string;
   roomCode: string;
   tenantName: string;
   tenantPhone?: string;
@@ -27,10 +51,12 @@ export interface Room {
   lastWaterIndex: number;
   sortOrder: number;
   createdAt: number;
+  updatedAt: number;
 }
 
 export interface Invoice {
   id: string;
+  houseId: string;
   roomId: string;
   roomCode: string;
   tenantName: string;
@@ -50,6 +76,25 @@ export interface Invoice {
   status: InvoiceStatus;
   createdAt: number;
   paidAt?: number;
+  updatedAt: number;
+}
+
+export type SyncTable = "houses" | "rooms" | "invoices";
+
+/** Dấu vết bản ghi đã xoá — để khi gộp dữ liệu giữa các máy, bản ghi đã xoá không "sống lại". */
+export interface Tombstone {
+  /** `${table}:${recordId}` */
+  id: string;
+  table: SyncTable;
+  recordId: string;
+  deletedAt: number;
+}
+
+/** Khoá AES của đồng bộ: CryptoKey không xuất được, lưu nguyên trong IndexedDB. */
+export interface SyncKeyRecord {
+  id: "sync";
+  key: CryptoKey;
+  keyParams: string;
 }
 
 /** Ngân hàng từ API VietQR (https://api.vietqr.io/v2/banks). */

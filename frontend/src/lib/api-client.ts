@@ -55,6 +55,17 @@ const orderStatusSchema = z.object({
 
 const activateSchema = z.object({ activated: z.boolean(), devicesUsed: z.number(), maxDevices: z.number() });
 
+/** version = 0 → chưa có bản đồng bộ. ciphertext là base64. */
+const syncPullSchema = z.object({
+  version: z.number().int().nonnegative(),
+  keyParams: z.string().nullable(),
+  ciphertext: z.string().nullable(),
+  updatedAt: z.string().nullable(),
+});
+export type SyncPullResult = z.infer<typeof syncPullSchema>;
+
+const syncPushSchema = z.object({ version: z.number().int().positive(), updatedAt: z.string() });
+
 export const api = {
   getProPlan: () => request("/api/plans/pro", planSchema),
   createOrder: (deviceId: string) =>
@@ -69,4 +80,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ licenseKey, deviceId }),
     }),
+  syncPull: (licenseKey: string, deviceId: string) =>
+    request("/api/sync/pull", syncPullSchema, { method: "POST", body: JSON.stringify({ licenseKey, deviceId }) }),
+  syncPush: (body: { licenseKey: string; deviceId: string; baseVersion: number; keyParams: string; ciphertext: string }) =>
+    request("/api/sync/push", syncPushSchema, { method: "POST", body: JSON.stringify(body) }),
 };

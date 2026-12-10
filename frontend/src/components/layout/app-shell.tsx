@@ -21,10 +21,12 @@ export function AppShell({ title, action, children }: { title: ReactNode; action
   return (
     <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b bg-background/90 px-4 backdrop-blur">
-        <Link href={ROUTES.home} className="flex min-w-0 items-center gap-2">
-          <Logo size={30} />
-          <h1 className="truncate text-lg font-bold">{title}</h1>
-        </Link>
+        <div className="flex min-w-0 items-center gap-2">
+          <Link href={ROUTES.home} aria-label="Về trang phòng" className="shrink-0">
+            <Logo size={30} />
+          </Link>
+          {typeof title === "string" ? <h1 className="truncate text-lg font-bold">{title}</h1> : title}
+        </div>
         {action}
       </header>
 

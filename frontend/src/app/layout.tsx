@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import { SerwistProvider } from "@serwist/turbopack/react";
+import { SyncProvider } from "@/components/sync/sync-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { env } from "@/config/env";
 import "./globals.css";
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="vi" className={`${font.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <SerwistProvider swUrl="/serwist/sw.js">{children}</SerwistProvider>
+        <SyncProvider />
         <Toaster position="top-center" richColors />
       </body>
     </html>

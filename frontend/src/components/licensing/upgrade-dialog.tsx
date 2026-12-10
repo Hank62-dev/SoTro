@@ -23,7 +23,8 @@ type Step =
   | { kind: "done"; licenseKey: string };
 
 const BENEFITS = [
-  "Không giới hạn số phòng",
+  "Không giới hạn số phòng và số nhà trọ",
+  "Đồng bộ nhiều máy, mã hoá đầu-cuối",
   "Ẩn dòng quảng cáo trên phiếu thu",
   "Thêm ghi chú riêng ở cuối phiếu",
 ];

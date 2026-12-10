@@ -78,9 +78,9 @@ export default function BackupPage() {
       <div className="flex flex-col gap-4">
         <Alert>
           <ShieldCheckIcon />
-          <AlertTitle>Dữ liệu chỉ nằm trên máy này</AlertTitle>
+          <AlertTitle>Dữ liệu nằm trên máy của bạn</AlertTitle>
           <AlertDescription>
-            Chúng tôi không lưu thông tin khách thuê lên máy chủ. Hãy xuất file sao lưu mỗi tháng và gửi vào Zalo &ldquo;Cloud của tôi&rdquo; phòng khi mất máy.
+            Máy chủ không đọc được thông tin khách thuê (bản Pro đồng bộ đã mã hoá đầu-cuối). Hãy xuất file sao lưu mỗi tháng và gửi vào Zalo &ldquo;Cloud của tôi&rdquo; phòng khi mất máy.
           </AlertDescription>
         </Alert>
 

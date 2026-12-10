@@ -2,16 +2,19 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { BadgeCheckIcon, BuildingIcon, CrownIcon, HardDriveDownloadIcon, KeyRoundIcon, PlusIcon } from "lucide-react";
+import { BadgeCheckIcon, BuildingIcon, CloudDownloadIcon, CrownIcon, HardDriveDownloadIcon, KeyRoundIcon, PlusIcon } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { MonthSwitcher } from "@/components/billing/month-switcher";
 import { ReceiptDrawer } from "@/components/billing/receipt-drawer";
+import { HouseForm } from "@/components/houses/house-form";
+import { HouseSwitcher } from "@/components/houses/house-switcher";
 import { AppShell } from "@/components/layout/app-shell";
 import { RestoreKeyDialog } from "@/components/licensing/restore-key-dialog";
 import { UpgradeDialog } from "@/components/licensing/upgrade-dialog";
 import { RoomCard } from "@/components/rooms/room-card";
 import { RoomDrawer } from "@/components/rooms/room-drawer";
 import { RoomForm } from "@/components/rooms/room-form";
+import { SyncSetupDialog } from "@/components/sync/sync-setup-dialog";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -19,18 +22,20 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ROOM_BILL_STATE, ROOM_BILL_STATE_META, ROUTES, type RoomBillState } from "@/config/constants";
 import { env } from "@/config/env";
-import { useInvoicesOfMonth, useRooms, useSettings } from "@/hooks/use-app-data";
+import { useActiveHouse, useDeviceSettings, useHouses, useInvoicesOfMonth, useRooms, useTotalRoomCount } from "@/hooks/use-app-data";
 import { currentBillingMonth, formatMoney } from "@/lib/format";
-import { getPendingLicenseKey } from "@/lib/repo";
 import type { Invoice } from "@/types";
 
 type Filter = "ALL" | RoomBillState;
 
 export default function DashboardPage() {
-  const settings = useSettings();
-  const rooms = useRooms();
+  const settings = useActiveHouse();
+  const device = useDeviceSettings();
+  const houses = useHouses();
+  const rooms = useRooms(settings?.id);
+  const totalRooms = useTotalRoomCount();
   const [month, setMonth] = useState(currentBillingMonth);
-  const invoices = useInvoicesOfMonth(month);
+  const invoices = useInvoicesOfMonth(settings?.id, month);
 
   const [filter, setFilter] = useState<Filter>("ALL");
   const [openRoomId, setOpenRoomId] = useState<string | null>(null);
@@ -38,8 +43,8 @@ export default function DashboardPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [keyOpen, setKeyOpen] = useState(false);
-  // Máy mới: đã nhập mã Pro nhưng chưa có cài đặt
-  const [pendingKey, setPendingKey] = useState(getPendingLicenseKey);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [addHouseOpen, setAddHouseOpen] = useState(false);
 
   const invoiceByRoom = useMemo(() => new Map((invoices ?? []).map((i) => [i.roomId, i])), [invoices]);
   const rows = useMemo(
@@ -52,9 +57,11 @@ export default function DashboardPage() {
     [rooms, invoiceByRoom],
   );
 
-  const loading = settings === undefined || rooms === undefined || invoices === undefined;
-  const isPro = !!settings?.isPro;
-  const atLimit = !isPro && (rooms?.length ?? 0) >= env.freeRoomLimit;
+  const loading = settings === undefined || device === undefined || rooms === undefined || invoices === undefined;
+  const isPro = !!device?.isPro;
+  // Bản Free: giới hạn tính trên tổng số phòng / số nhà
+  const atLimit = !isPro && (totalRooms ?? 0) >= env.freeRoomLimit;
+  const houseLocked = !isPro && (houses?.length ?? 0) >= env.freeHouseLimit;
   const openRow = rows.find((r) => r.room.id === openRoomId);
   // Luôn lấy bản mới nhất từ IndexedDB để phiếu phản ánh trạng thái vừa cập nhật.
   const liveReceipt = receipt ? (invoices?.find((i) => i.id === receipt.id) ?? receipt) : null;
@@ -72,6 +79,11 @@ export default function DashboardPage() {
     else setAddOpen(true);
   }
 
+  function onAddHouse() {
+    if (houseLocked) setUpgradeOpen(true);
+    else setAddHouseOpen(true);
+  }
+
   const header = (
     <Button size="sm" className="h-10 px-3" onClick={onAddRoom} disabled={!settings}>
       <PlusIcon data-icon="inline-start" /> Thêm phòng
@@ -79,7 +91,10 @@ export default function DashboardPage() {
   );
 
   return (
-    <AppShell title={settings?.houseName || env.appName} action={header}>
+    <AppShell
+      title={settings ? <HouseSwitcher active={settings} locked={houseLocked} onAddHouse={onAddHouse} /> : env.appName}
+      action={header}
+    >
       {loading ? (
         <div className="space-y-3">
           <Skeleton className="h-14 w-full rounded-xl" />
@@ -95,11 +110,11 @@ export default function DashboardPage() {
             <EmptyDescription>Bước 1: nhập tên nhà trọ, tài khoản ngân hàng và giá điện nước. Chỉ mất 1 phút.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent className="gap-3">
-            {pendingKey && (
+            {isPro && (
               <div className="flex w-full items-center gap-2 rounded-lg border border-status-paid/30 bg-status-paid/10 px-3 py-2 text-left text-sm">
                 <BadgeCheckIcon className="size-5 shrink-0 text-status-paid" />
                 <span>
-                  Đã kích hoạt Pro <span className="font-mono font-semibold">{pendingKey}</span>. Pro sẽ được áp dụng khi bạn cài đặt hoặc khôi phục dữ liệu.
+                  Máy này đã kích hoạt Pro <span className="font-mono font-semibold">{device?.licenseKey}</span>
                 </span>
               </div>
             )}
@@ -107,12 +122,17 @@ export default function DashboardPage() {
               <Link href={ROUTES.settings}>Bắt đầu cài đặt</Link>
             </Button>
             <div className="w-full pt-2 text-sm text-muted-foreground">Đã dùng {env.appName} trên máy khác?</div>
+            {isPro && (
+              <Button variant="outline" className="w-full" onClick={() => setSyncOpen(true)}>
+                <CloudDownloadIcon data-icon="inline-start" /> Đồng bộ dữ liệu từ máy khác
+              </Button>
+            )}
             <Button asChild variant="outline" className="w-full">
               <Link href={ROUTES.backup}>
                 <HardDriveDownloadIcon data-icon="inline-start" /> Khôi phục dữ liệu từ file sao lưu
               </Link>
             </Button>
-            {!pendingKey && (
+            {!isPro && (
               <Button variant="outline" className="w-full" onClick={() => setKeyOpen(true)}>
                 <KeyRoundIcon data-icon="inline-start" /> Tôi đã có mã kích hoạt Pro
               </Button>
@@ -177,7 +197,7 @@ export default function DashboardPage() {
               className="flex items-center justify-center gap-2 rounded-xl border border-dashed p-3 text-sm text-muted-foreground"
             >
               <CrownIcon className="size-4 text-status-unpaid" />
-              Bản Free: {rooms?.length}/{env.freeRoomLimit} phòng · Nâng cấp Pro
+              Bản Free: {totalRooms}/{env.freeRoomLimit} phòng · Nâng cấp Pro
             </button>
           )}
         </div>
@@ -209,7 +229,19 @@ export default function DashboardPage() {
         </>
       )}
       <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
-      <RestoreKeyDialog open={keyOpen} onOpenChange={setKeyOpen} onActivated={() => setPendingKey(getPendingLicenseKey())} />
+      <RestoreKeyDialog open={keyOpen} onOpenChange={setKeyOpen} onActivated={() => undefined} />
+      <SyncSetupDialog open={syncOpen} onOpenChange={setSyncOpen} />
+      <Drawer open={addHouseOpen} onOpenChange={setAddHouseOpen} repositionInputs={false}>
+        <DrawerContent className="data-[vaul-drawer-direction=bottom]:max-h-[94dvh]">
+          <DrawerHeader className="text-left">
+            <DrawerTitle>Thêm nhà trọ</DrawerTitle>
+            <DrawerDescription>Mỗi nhà có tài khoản nhận tiền và đơn giá riêng.</DrawerDescription>
+          </DrawerHeader>
+          <div className="pb-safe overflow-y-auto px-4 pb-6">
+            <HouseForm house={null} isPro={isPro} submitLabel="Tạo nhà trọ" onSaved={() => setAddHouseOpen(false)} />
+          </div>
+        </DrawerContent>
+      </Drawer>
     </AppShell>
   );
 }

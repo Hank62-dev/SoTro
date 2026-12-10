@@ -8,9 +8,9 @@ import { UpgradeDialog } from "@/components/licensing/upgrade-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { env } from "@/config/env";
-import type { LandlordSettings } from "@/types";
+import type { DeviceSettings } from "@/types";
 
-export function LicenseCard({ settings }: { settings: LandlordSettings }) {
+export function LicenseCard({ settings }: { settings: DeviceSettings }) {
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
 
@@ -22,7 +22,7 @@ export function LicenseCard({ settings }: { settings: LandlordSettings }) {
           {settings.isPro ? "Bản Pro" : "Bản Free"}
         </CardTitle>
         <CardDescription>
-          {settings.isPro ? "Cảm ơn bạn đã ủng hộ!" : `Tối đa ${env.freeRoomLimit} phòng, phiếu thu có dòng quảng cáo.`}
+          {settings.isPro ? "Cảm ơn bạn đã ủng hộ!" : `Tối đa ${env.freeHouseLimit} nhà, ${env.freeRoomLimit} phòng, phiếu thu có dòng quảng cáo.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">

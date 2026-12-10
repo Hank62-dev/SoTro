@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -12,10 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { ROUTES } from "@/config/constants";
 import { toBankAccountName } from "@/lib/format";
-import { saveSettings } from "@/lib/repo";
-import type { LandlordSettings } from "@/types";
+import { addHouse, updateHouse } from "@/lib/repo";
+import type { House } from "@/types";
 
 const price = (msg: string) => z.number({ error: msg }).int().nonnegative();
 
@@ -32,12 +30,19 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-export function SettingsForm({ settings }: { settings: LandlordSettings | null }) {
-  const router = useRouter();
-  const isPro = !!settings?.isPro;
+interface Props {
+  /** null = tạo nhà mới */
+  house: House | null;
+  isPro: boolean;
+  submitLabel?: string;
+  onSaved?: (houseId: string) => void;
+}
+
+/** Thông tin một nhà trọ: tên, tài khoản nhận tiền (in trên phiếu thu), đơn giá mặc định. */
+export function HouseForm({ house, isPro, submitLabel, onSaved }: Props) {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: settings ?? {
+    defaultValues: house ?? {
       houseName: "",
       bankBin: "",
       bankShortName: "",
@@ -48,9 +53,12 @@ export function SettingsForm({ settings }: { settings: LandlordSettings | null }
   });
 
   async function onSubmit(v: Values) {
-    await saveSettings({ ...v, accountName: toBankAccountName(v.accountName) });
-    toast.success("Đã lưu cài đặt");
-    if (!settings) router.push(ROUTES.home); // lần đầu → về trang phòng để thêm phòng
+    const input = { ...v, accountName: toBankAccountName(v.accountName) };
+    let id = house?.id;
+    if (id) await updateHouse(id, input);
+    else id = await addHouse(input);
+    toast.success(house ? "Đã lưu thông tin nhà trọ" : `Đã tạo ${input.houseName}`);
+    onSaved?.(id);
   }
 
   return (
@@ -67,7 +75,7 @@ export function SettingsForm({ settings }: { settings: LandlordSettings | null }
       <Card>
         <CardHeader>
           <CardTitle>Tài khoản nhận tiền</CardTitle>
-          <CardDescription>Dùng để tạo mã VietQR trên phiếu thu. Dữ liệu chỉ lưu trên máy này.</CardDescription>
+          <CardDescription>Dùng để tạo mã VietQR trên phiếu thu của nhà này.</CardDescription>
         </CardHeader>
         <CardContent>
           <FieldGroup className="gap-4">
@@ -152,7 +160,7 @@ export function SettingsForm({ settings }: { settings: LandlordSettings | null }
       </Card>
 
       <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
-        Lưu cài đặt
+        {submitLabel ?? "Lưu"}
       </Button>
     </form>
   );
