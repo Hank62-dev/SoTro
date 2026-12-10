@@ -47,6 +47,10 @@ export const ReceiptCard = forwardRef<HTMLDivElement, Props>(function ReceiptCar
     >
       {/* Header */}
       <div className="text-center">
+        {settings.isPro && settings.logo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={settings.logo} alt="" className="mx-auto mb-2 h-16 max-w-[180px] object-contain" />
+        )}
         <div className="text-xl font-bold">{settings.houseName}</div>
         <div className="mt-1 text-slate-600">Phiếu báo tiền phòng tháng {formatMonth(invoice.billingMonth)}</div>
         <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-sm">

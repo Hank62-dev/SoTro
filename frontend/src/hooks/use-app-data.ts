@@ -46,3 +46,29 @@ export function useInvoicesOfMonth(houseId: string | undefined, billingMonth: st
     [houseId, billingMonth],
   );
 }
+
+/** Phiếu của một nhà trong khoảng tháng [from, to] (gồm cả 2 đầu, dạng "YYYY-MM"). */
+export function useInvoicesBetween(houseId: string | undefined, from: string, to: string) {
+  return useLiveQuery(
+    () =>
+      houseId
+        ? db.invoices.where("[houseId+billingMonth]").between([houseId, from], [houseId, to], true, true).toArray()
+        : [],
+    [houseId, from, to],
+  );
+}
+
+/** Phiếu chưa thu của các tháng TRƯỚC `month` — nợ cũ. */
+export function useOverdueInvoices(houseId: string | undefined, month: string) {
+  return useLiveQuery(
+    () =>
+      houseId
+        ? db.invoices
+            .where("[houseId+billingMonth]")
+            .between([houseId, ""], [houseId, month], true, false)
+            .filter((i) => i.status === "UNPAID")
+            .sortBy("billingMonth")
+        : [],
+    [houseId, month],
+  );
+}

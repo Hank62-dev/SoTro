@@ -33,6 +33,10 @@ xuất ảnh phiếu thu kèm mã VietQR để khách quét là chuyển khoản
 | **Sao lưu & Excel** | Xuất file JSON để khôi phục khi đổi máy, hoặc Excel (tổng hợp tháng, chi tiết phiếu, danh sách phòng). |
 | **Nhiều nhà trọ** | Mỗi nhà có tên, tài khoản nhận tiền và đơn giá riêng; chạm tên nhà trên đầu trang để chuyển. |
 | **Đồng bộ nhiều máy** | Dùng chung dữ liệu trên điện thoại và máy tính. Dữ liệu được **mã hoá đầu-cuối** trước khi rời máy. |
+| **Nhắc nợ** *(Pro)* | Gom các tháng chưa thu theo phòng, gửi tin nhắc kèm số tài khoản và nội dung chuyển khoản. |
+| **Gửi phiếu hàng loạt** *(Pro)* | Tạo ảnh phiếu của mọi phòng chờ thu và gửi một lần (VD: vào nhóm Zalo của nhà trọ). |
+| **Báo cáo năm** *(Pro)* | Tổng thu, còn nợ, điện nước đã dùng, doanh thu theo tháng và theo phòng. |
+| **Phiếu mang thương hiệu** *(Pro)* | Logo nhà trọ ở đầu phiếu, lời nhắn riêng thay dòng quảng cáo ở cuối phiếu. |
 | **Bản Pro** | Thanh toán một lần bằng VietQR, tự kích hoạt qua webhook SePay. Mỗi mã dùng được trên tối đa 3 thiết bị. |
 
 ### Quyền riêng tư

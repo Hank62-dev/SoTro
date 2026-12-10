@@ -11,10 +11,12 @@ import type { Invoice } from "@/types";
 type Props = Omit<React.ComponentProps<typeof ConfirmButton>, "title" | "description" | "confirmLabel" | "onConfirm" | "children"> & {
   invoice: Invoice;
   onDone?: () => void;
+  /** Nhãn ngắn cho chỗ hẹp (danh sách). */
+  compact?: boolean;
 };
 
 /** Đánh dấu đã thu / chưa thu — luôn hỏi lại, hiện rõ phòng, tháng, số tiền để tránh bấm nhầm. */
-export function PaidToggleButton({ invoice, onDone, ...button }: Props) {
+export function PaidToggleButton({ invoice, onDone, compact, ...button }: Props) {
   const paid = invoice.status === INVOICE_STATUS.PAID;
   const target = `phòng ${invoice.roomCode} (${invoice.tenantName}) tháng ${formatMonth(invoice.billingMonth)}`;
 
@@ -38,7 +40,7 @@ export function PaidToggleButton({ invoice, onDone, ...button }: Props) {
       }}
     >
       {paid ? <Undo2Icon data-icon="inline-start" /> : <CircleCheckIcon data-icon="inline-start" />}
-      {paid ? "Đánh dấu chưa thu" : "Xác nhận đã thu tiền"}
+      {compact ? (paid ? "Chưa thu" : "Đã thu") : paid ? "Đánh dấu chưa thu" : "Xác nhận đã thu tiền"}
     </ConfirmButton>
   );
 }

@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/common/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { env } from "@/config/env";
 import type { SyncPullResult } from "@/lib/api-client";
@@ -143,9 +143,8 @@ function JoinForm({ remote, onForgot, onDone }: { remote: SyncPullResult; onForg
     <form onSubmit={submit} className="flex flex-col gap-4">
       <Field data-invalid={!!error}>
         <FieldLabel htmlFor="sync-pass">Mật khẩu đồng bộ</FieldLabel>
-        <Input
+        <PasswordInput
           id="sync-pass"
-          type="password"
           autoComplete="current-password"
           value={passphrase}
           onChange={(e) => setPassphrase(e.target.value)}
@@ -206,11 +205,11 @@ function NewPassphraseForm(props: {
       <FieldGroup className="gap-3">
         <Field data-invalid={!!error}>
           <FieldLabel htmlFor="sync-new">Mật khẩu đồng bộ</FieldLabel>
-          <Input id="sync-new" type="password" autoComplete="new-password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoFocus />
+          <PasswordInput id="sync-new" autoComplete="new-password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoFocus />
         </Field>
         <Field data-invalid={!!error}>
           <FieldLabel htmlFor="sync-confirm">Nhập lại mật khẩu</FieldLabel>
-          <Input id="sync-confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          <PasswordInput id="sync-confirm" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           {error && <FieldError>{error}</FieldError>}
         </Field>
       </FieldGroup>

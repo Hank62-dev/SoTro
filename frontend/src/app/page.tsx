@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { BadgeCheckIcon, BuildingIcon, CloudDownloadIcon, CrownIcon, HardDriveDownloadIcon, KeyRoundIcon, PlusIcon } from "lucide-react";
+import { BadgeCheckIcon, BuildingIcon, CloudDownloadIcon, CrownIcon, HardDriveDownloadIcon, KeyRoundIcon, LockIcon, PlusIcon, SendIcon } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
+import { BatchSendDrawer } from "@/components/billing/batch-send-drawer";
+import { DebtCard } from "@/components/billing/debt-card";
 import { MonthSwitcher } from "@/components/billing/month-switcher";
 import { ReceiptDrawer } from "@/components/billing/receipt-drawer";
 import { HouseForm } from "@/components/houses/house-form";
@@ -22,7 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ROOM_BILL_STATE, ROOM_BILL_STATE_META, ROUTES, type RoomBillState } from "@/config/constants";
 import { env } from "@/config/env";
-import { useActiveHouse, useDeviceSettings, useHouses, useInvoicesOfMonth, useRooms, useTotalRoomCount } from "@/hooks/use-app-data";
+import { useActiveHouse, useDeviceSettings, useHouses, useInvoicesOfMonth, useOverdueInvoices, useRooms, useTotalRoomCount } from "@/hooks/use-app-data";
 import { currentBillingMonth, formatMoney } from "@/lib/format";
 import type { Invoice } from "@/types";
 
@@ -36,6 +38,8 @@ export default function DashboardPage() {
   const totalRooms = useTotalRoomCount();
   const [month, setMonth] = useState(currentBillingMonth);
   const invoices = useInvoicesOfMonth(settings?.id, month);
+  // Nợ cũ tính theo tháng hiện tại thực tế, không theo tháng đang xem
+  const overdue = useOverdueInvoices(settings?.id, currentBillingMonth());
 
   const [filter, setFilter] = useState<Filter>("ALL");
   const [openRoomId, setOpenRoomId] = useState<string | null>(null);
@@ -45,6 +49,7 @@ export default function DashboardPage() {
   const [keyOpen, setKeyOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [addHouseOpen, setAddHouseOpen] = useState(false);
+  const [batchOpen, setBatchOpen] = useState(false);
 
   const invoiceByRoom = useMemo(() => new Map((invoices ?? []).map((i) => [i.roomId, i])), [invoices]);
   const rows = useMemo(
@@ -64,7 +69,7 @@ export default function DashboardPage() {
   const houseLocked = !isPro && (houses?.length ?? 0) >= env.freeHouseLimit;
   const openRow = rows.find((r) => r.room.id === openRoomId);
   // Luôn lấy bản mới nhất từ IndexedDB để phiếu phản ánh trạng thái vừa cập nhật.
-  const liveReceipt = receipt ? (invoices?.find((i) => i.id === receipt.id) ?? receipt) : null;
+  const liveReceipt = receipt ? (invoices?.find((i) => i.id === receipt.id) ?? overdue?.find((i) => i.id === receipt.id) ?? receipt) : null;
 
   const counts = rows.reduce(
     (acc, r) => ({ ...acc, [r.state]: acc[r.state] + 1 }),
@@ -73,6 +78,7 @@ export default function DashboardPage() {
   const expected = (invoices ?? []).reduce((s, i) => s + i.totalAmount, 0);
   const collected = (invoices ?? []).filter((i) => i.status === ROOM_BILL_STATE.PAID).reduce((s, i) => s + i.totalAmount, 0);
   const visible = filter === "ALL" ? rows : rows.filter((r) => r.state === filter);
+  const unpaidOfMonth = (invoices ?? []).filter((i) => i.status === ROOM_BILL_STATE.UNPAID);
 
   function onAddRoom() {
     if (atLimit) setUpgradeOpen(true);
@@ -172,6 +178,15 @@ export default function DashboardPage() {
             </div>
           </div>
 
+          {settings && <DebtCard settings={settings} overdue={overdue ?? []} onUpgrade={() => setUpgradeOpen(true)} onShowReceipt={setReceipt} />}
+
+          {unpaidOfMonth.length > 1 && (
+            <Button variant="outline" className="h-11" onClick={() => (isPro ? setBatchOpen(true) : setUpgradeOpen(true))}>
+              <SendIcon data-icon="inline-start" /> Gửi tất cả {unpaidOfMonth.length} phiếu chờ thu
+              {!isPro && <LockIcon className="ml-auto size-4 text-muted-foreground" />}
+            </Button>
+          )}
+
           <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
             <TabsList className="grid h-11 w-full grid-cols-4">
               <TabsTrigger value="ALL" className="text-xs">Tất cả {rows.length}</TabsTrigger>
@@ -215,6 +230,7 @@ export default function DashboardPage() {
             onShowReceipt={setReceipt}
           />
           <ReceiptDrawer invoice={liveReceipt} settings={settings} onOpenChange={(o) => !o && setReceipt(null)} />
+          <BatchSendDrawer open={batchOpen} onOpenChange={setBatchOpen} invoices={unpaidOfMonth} settings={settings} billingMonth={month} />
           <Drawer open={addOpen} onOpenChange={setAddOpen} repositionInputs={false}>
             <DrawerContent className="data-[vaul-drawer-direction=bottom]:max-h-[94dvh]">
               <DrawerHeader className="text-left">

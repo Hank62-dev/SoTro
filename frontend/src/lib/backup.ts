@@ -18,6 +18,7 @@ const houseFields = {
   defaultWaterPrice: nonNeg,
   defaultServiceFee: nonNeg,
   footerNote: z.string(),
+  logo: z.string().optional(),
 };
 
 const roomFields = {

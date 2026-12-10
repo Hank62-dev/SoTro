@@ -171,3 +171,9 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+/* Ẩn nút hiện mật khẩu có sẵn của Edge/IE (tự biến mất sau 1 lần bấm) — app dùng nút riêng (PasswordInput). */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}

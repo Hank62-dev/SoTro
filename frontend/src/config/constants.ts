@@ -38,6 +38,8 @@ export const BACKUP_FORMAT_VERSION = 2;
 /** Định dạng dữ liệu (trước khi mã hoá) gửi lên mây. */
 export const SYNC_PAYLOAD_FORMAT = 1;
 export const BACKUP_FILE_PREFIX = "tronhanh-backup";
+/** Cạnh dài tối đa của logo nhà trọ sau khi thu nhỏ (px). */
+export const HOUSE_LOGO_MAX_PX = 256;
 export const LOCALE = "vi-VN";
 export const CURRENCY = "VND";
 
@@ -45,4 +47,5 @@ export const ROUTES = {
   home: "/",
   settings: "/settings",
   backup: "/backup",
+  report: "/report",
 } as const;

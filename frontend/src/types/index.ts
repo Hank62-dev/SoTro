@@ -13,6 +13,8 @@ export interface House {
   defaultWaterPrice: number;
   defaultServiceFee: number;
   footerNote: string;
+  /** Logo/ảnh nhà trọ (data URL, đã thu nhỏ) — in ở đầu phiếu thu, bản Pro. */
+  logo?: string;
   sortOrder: number;
   createdAt: number;
   updatedAt: number;

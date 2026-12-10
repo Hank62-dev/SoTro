@@ -27,8 +27,10 @@ type Step =
 const BENEFITS = [
   "Không giới hạn số phòng và số nhà trọ",
   "Đồng bộ nhiều máy, mã hoá đầu-cuối",
-  "Ẩn dòng quảng cáo trên phiếu thu",
-  "Thêm ghi chú riêng ở cuối phiếu",
+  "Logo nhà trọ + lời nhắn riêng trên phiếu, không quảng cáo",
+  "Nhắc nợ: gom tháng còn nợ, gửi tin kèm số tài khoản",
+  "Gửi phiếu cả nhà một lần",
+  "Báo cáo doanh thu theo năm",
 ];
 
 export function UpgradeDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
