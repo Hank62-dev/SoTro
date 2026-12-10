@@ -1,4 +1,5 @@
 import { ChevronRightIcon, ZapIcon, DropletIcon } from "lucide-react";
+import { RoomBadge } from "@/components/rooms/room-badge";
 import { Badge } from "@/components/ui/badge";
 import { ROOM_BILL_STATE_META, type RoomBillState } from "@/config/constants";
 import { cn } from "@/lib/utils";
@@ -20,9 +21,7 @@ export function RoomCard({ room, invoice, state, onClick }: Props) {
       onClick={onClick}
       className="flex min-h-20 w-full items-center gap-3 rounded-2xl border bg-card p-4 text-left shadow-sm transition-all active:scale-[0.99] active:bg-muted"
     >
-      <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-brand-from to-brand-to text-sm font-bold text-white shadow-sm shadow-primary/30">
-        {room.roomCode}
-      </div>
+      <RoomBadge code={room.roomCode} />
       <div className="min-w-0 flex-1">
         <div className="truncate font-semibold">{room.tenantName}</div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
