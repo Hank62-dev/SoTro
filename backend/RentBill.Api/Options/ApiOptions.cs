@@ -20,4 +20,6 @@ public sealed class RateLimitSettings
     public RateLimitPolicyOptions CreateOrder { get; init; } = new();
     public RateLimitPolicyOptions ActivateLicense { get; init; } = new();
     public RateLimitPolicyOptions OrderStatus { get; init; } = new();
+    /// <summary>Mặc định đủ cho đồng bộ tự động (kéo + đẩy mỗi lần sửa dữ liệu).</summary>
+    public RateLimitPolicyOptions Sync { get; init; } = new() { PermitLimit = 60, WindowSeconds = 60 };
 }

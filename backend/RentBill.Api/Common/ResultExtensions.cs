@@ -14,6 +14,7 @@ public static class ResultExtensions
             {
                 ErrorKind.Validation => Results.BadRequest(ToBody(result.Error)),
                 ErrorKind.NotFound => Results.NotFound(ToBody(result.Error)),
+                ErrorKind.Forbidden => Results.Json(ToBody(result.Error), statusCode: StatusCodes.Status403Forbidden),
                 ErrorKind.Conflict => Results.Conflict(ToBody(result.Error)),
                 _ => Results.Problem(result.Error.Message, statusCode: StatusCodes.Status500InternalServerError),
             };

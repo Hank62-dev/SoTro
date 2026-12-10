@@ -16,6 +16,7 @@ public static class DependencyInjection
 
         services.AddOptions<LicensingOptions>().Bind(configuration.GetSection(LicensingOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<PayeeOptions>().Bind(configuration.GetSection(PayeeOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<SyncOptions>().Bind(configuration.GetSection(SyncOptions.Section)).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<SepayOptions>().Bind(configuration.GetSection(SepayOptions.Section))
             .Validate(o => !string.IsNullOrWhiteSpace(o.WebhookApiKey), "Sepay:WebhookApiKey is required")
             .ValidateOnStart();
@@ -28,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<ILicenseService, LicenseService>();
         services.AddScoped<ISepayWebhookService, SepayWebhookService>();
+        services.AddScoped<ISyncService, SyncService>();
         return services;
     }
 }

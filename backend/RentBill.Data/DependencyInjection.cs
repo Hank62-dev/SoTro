@@ -1,6 +1,8 @@
-using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,14 +34,17 @@ public static class DependencyInjection
 
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<ILicenseRepository, LicenseRepository>();
+        services.AddScoped<ISyncVaultRepository, SyncVaultRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         return services;
     }
 
     /// <summary>
-    /// Tạo database/bảng nếu chưa có (MVP, chưa dùng EF Migrations).
-    /// Không dùng EnsureCreated: nó bỏ qua việc tạo bảng khi database đã có BẤT KỲ bảng nào
-    /// (VD: Supabase luôn có sẵn bảng trong schema auth/storage) → bảng của app không bao giờ được tạo.
+    /// Tạo database, schema và các bảng CÒN THIẾU (MVP, chưa dùng EF Migrations).
+    /// - Không dùng EnsureCreated: nó bỏ qua toàn bộ khi database đã có BẤT KỲ bảng nào
+    ///   (Supabase luôn có sẵn bảng auth/storage) → bảng của app không bao giờ được tạo.
+    /// - Bảng mới thêm ở phiên bản sau (VD: SyncVaults) được tạo bổ sung trên database đang chạy.
+    /// Giới hạn: không thêm/sửa CỘT của bảng đã tồn tại — khi cần, chuyển sang EF Migrations.
     /// </summary>
     public static async Task InitializeDatabaseAsync(this IServiceProvider services)
     {
@@ -48,31 +53,59 @@ public static class DependencyInjection
         var db = sp.GetRequiredService<AppDbContext>();
         var options = sp.GetRequiredService<IOptions<DatabaseOptions>>().Value;
         var logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DependencyInjection));
+
         var creator = db.GetService<IRelationalDatabaseCreator>();
-
         if (!await creator.ExistsAsync()) await creator.CreateAsync();
-        if (await AppTablesExistAsync(db)) return;
 
-        if (options.IsPostgres && !string.IsNullOrEmpty(options.Schema))
-            // Tên schema đã được validate bằng regex ở DatabaseOptions nên an toàn khi ghép chuỗi.
-#pragma warning disable EF1002
-            await db.Database.ExecuteSqlRawAsync($"CREATE SCHEMA IF NOT EXISTS \"{options.Schema}\"");
-#pragma warning restore EF1002
+        var existing = await GetExistingTablesAsync(db, options);
+        var model = db.GetService<IDesignTimeModel>().Model;
+        var operations = db.GetService<IMigrationsModelDiffer>()
+            .GetDifferences(null, model.GetRelationalModel())
+            .Where(op => op switch
+            {
+                EnsureSchemaOperation => true,
+                CreateTableOperation t => !existing.Contains(t.Name),
+                CreateIndexOperation i => !existing.Contains(i.Table),
+                _ => false,
+            })
+            .ToList();
 
-        await creator.CreateTablesAsync();
-        logger.LogInformation("Created database tables (schema: {Schema})", options.Schema ?? "default");
+        var missing = operations.OfType<CreateTableOperation>().Select(t => t.Name).ToList();
+        if (missing.Count == 0) return;
+
+        var commands = db.GetService<IMigrationsSqlGenerator>().Generate(operations, model);
+        await db.GetService<IMigrationCommandExecutor>().ExecuteNonQueryAsync(commands, db.GetService<IRelationalConnection>());
+        logger.LogInformation("Created tables {Tables} (schema: {Schema})", string.Join(", ", missing), options.Schema ?? "default");
     }
 
-    private static async Task<bool> AppTablesExistAsync(AppDbContext db)
+    private static async Task<HashSet<string>> GetExistingTablesAsync(AppDbContext db, DatabaseOptions options)
     {
+        var conn = db.Database.GetDbConnection();
+        await db.Database.OpenConnectionAsync();
         try
         {
-            await db.Orders.AnyAsync();
-            return true;
+            await using var cmd = conn.CreateCommand();
+            if (options.IsPostgres)
+            {
+                cmd.CommandText = "SELECT table_name FROM information_schema.tables WHERE table_schema = @schema";
+                var p = cmd.CreateParameter();
+                p.ParameterName = "schema";
+                p.Value = string.IsNullOrEmpty(options.Schema) ? "public" : options.Schema;
+                cmd.Parameters.Add(p);
+            }
+            else
+            {
+                cmd.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table'";
+            }
+
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            await using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync()) names.Add(reader.GetString(0));
+            return names;
         }
-        catch (DbException)
+        finally
         {
-            return false;
+            await db.Database.CloseConnectionAsync();
         }
     }
 }

@@ -35,6 +35,15 @@ public sealed class PayeeOptions
     [Required, RegularExpression("^(svg|png|jpg)$")] public string QrImageFormat { get; init; } = default!;
 }
 
+/// <summary>Đồng bộ đám mây (bản Pro). Có giá trị mặc định nên không bắt buộc khai báo.</summary>
+public sealed class SyncOptions
+{
+    public const string Section = "Sync";
+
+    /// <summary>Dung lượng tối đa một bản đồng bộ (đã mã hoá).</summary>
+    [Range(1024, 50 * 1024 * 1024)] public int MaxPayloadBytes { get; init; } = 5 * 1024 * 1024;
+}
+
 public sealed class SepayOptions
 {
     public const string Section = "Sepay";

@@ -38,6 +38,7 @@ builder.Services.AddRateLimiter(o =>
     AddIpPolicy(o, OrderEndpoints.CreatePolicy, rateSettings.CreateOrder);
     AddIpPolicy(o, OrderEndpoints.StatusPolicy, rateSettings.OrderStatus);
     AddIpPolicy(o, LicenseEndpoints.ActivatePolicy, rateSettings.ActivateLicense);
+    AddIpPolicy(o, SyncEndpoints.Policy, rateSettings.Sync);
 });
 
 builder.Services.AddProblemDetails();
@@ -58,6 +59,7 @@ app.MapPlanEndpoints();
 app.MapOrderEndpoints();
 app.MapWebhookEndpoints();
 app.MapLicenseEndpoints();
+app.MapSyncEndpoints();
 
 app.Run();
 

@@ -9,6 +9,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IOptions<Datab
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<License> Licenses => Set<License>();
     public DbSet<LicenseActivation> LicenseActivations => Set<LicenseActivation>();
+    public DbSet<SyncVault> SyncVaults => Set<SyncVault>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -40,6 +41,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, IOptions<Datab
             e.HasIndex(a => new { a.LicenseId, a.DeviceId }).IsUnique();
             e.Property(a => a.DeviceId).HasMaxLength(DataLimits.MaxDeviceIdLength);
         });
+
+        b.Entity<SyncVault>(e =>
+        {
+            e.HasKey(v => v.LicenseId);
+            e.HasOne<License>().WithOne().HasForeignKey<SyncVault>(v => v.LicenseId);
+            e.Property(v => v.KeyParams).HasMaxLength(DataLimits.MaxKeyParamsLength);
+            e.Property(v => v.Version).IsConcurrencyToken();
+        });
     }
 }
 
@@ -48,4 +57,5 @@ public static class DataLimits
 {
     public const int MaxDeviceIdLength = 64;
     public const int MaxCodeLength = 48;
+    public const int MaxKeyParamsLength = 512;
 }

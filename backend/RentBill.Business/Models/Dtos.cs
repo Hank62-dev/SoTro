@@ -16,6 +16,15 @@ public record ActivateLicenseResponse(bool Activated, int DevicesUsed, int MaxDe
 
 public record PlanResponse(decimal ProPriceVnd, int MaxDevicesPerKey);
 
+public record SyncPullRequest(string LicenseKey, string DeviceId);
+
+/// <summary>Version = 0 nghĩa là chưa có bản đồng bộ nào. Ciphertext (byte[]) được serialize thành base64.</summary>
+public record SyncPullResponse(long Version, string? KeyParams, byte[]? Ciphertext, DateTime? UpdatedAt);
+
+public record SyncPushRequest(string LicenseKey, string DeviceId, long BaseVersion, string KeyParams, byte[] Ciphertext);
+
+public record SyncPushResponse(long Version, DateTime UpdatedAt);
+
 /// <summary>Payload SePay gửi tới webhook (https://developer.sepay.vn/en/sepay-webhooks/tich-hop-webhook).</summary>
 public record SepayWebhookPayload(
     long Id,
