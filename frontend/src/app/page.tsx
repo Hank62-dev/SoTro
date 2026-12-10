@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { BuildingIcon, CrownIcon, PlusIcon } from "lucide-react";
+import { BadgeCheckIcon, BuildingIcon, CrownIcon, HardDriveDownloadIcon, KeyRoundIcon, PlusIcon } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { MonthSwitcher } from "@/components/billing/month-switcher";
 import { ReceiptDrawer } from "@/components/billing/receipt-drawer";
 import { AppShell } from "@/components/layout/app-shell";
+import { RestoreKeyDialog } from "@/components/licensing/restore-key-dialog";
 import { UpgradeDialog } from "@/components/licensing/upgrade-dialog";
 import { RoomCard } from "@/components/rooms/room-card";
 import { RoomDrawer } from "@/components/rooms/room-drawer";
@@ -20,6 +21,7 @@ import { ROOM_BILL_STATE, ROOM_BILL_STATE_META, ROUTES, type RoomBillState } fro
 import { env } from "@/config/env";
 import { useInvoicesOfMonth, useRooms, useSettings } from "@/hooks/use-app-data";
 import { currentBillingMonth, formatMoney } from "@/lib/format";
+import { getPendingLicenseKey } from "@/lib/repo";
 import type { Invoice } from "@/types";
 
 type Filter = "ALL" | RoomBillState;
@@ -35,6 +37,9 @@ export default function DashboardPage() {
   const [receipt, setReceipt] = useState<Invoice | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [keyOpen, setKeyOpen] = useState(false);
+  // Máy mới: đã nhập mã Pro nhưng chưa có cài đặt
+  const [pendingKey, setPendingKey] = useState(getPendingLicenseKey);
 
   const invoiceByRoom = useMemo(() => new Map((invoices ?? []).map((i) => [i.roomId, i])), [invoices]);
   const rows = useMemo(
@@ -89,10 +94,29 @@ export default function DashboardPage() {
             <EmptyTitle>Chào mừng đến {env.appName}!</EmptyTitle>
             <EmptyDescription>Bước 1: nhập tên nhà trọ, tài khoản ngân hàng và giá điện nước. Chỉ mất 1 phút.</EmptyDescription>
           </EmptyHeader>
-          <EmptyContent>
+          <EmptyContent className="gap-3">
+            {pendingKey && (
+              <div className="flex w-full items-center gap-2 rounded-lg border border-status-paid/30 bg-status-paid/10 px-3 py-2 text-left text-sm">
+                <BadgeCheckIcon className="size-5 shrink-0 text-status-paid" />
+                <span>
+                  Đã kích hoạt Pro <span className="font-mono font-semibold">{pendingKey}</span>. Pro sẽ được áp dụng khi bạn cài đặt hoặc khôi phục dữ liệu.
+                </span>
+              </div>
+            )}
             <Button asChild size="lg" className="w-full">
               <Link href={ROUTES.settings}>Bắt đầu cài đặt</Link>
             </Button>
+            <div className="w-full pt-2 text-sm text-muted-foreground">Đã dùng {env.appName} trên máy khác?</div>
+            <Button asChild variant="outline" className="w-full">
+              <Link href={ROUTES.backup}>
+                <HardDriveDownloadIcon data-icon="inline-start" /> Khôi phục dữ liệu từ file sao lưu
+              </Link>
+            </Button>
+            {!pendingKey && (
+              <Button variant="outline" className="w-full" onClick={() => setKeyOpen(true)}>
+                <KeyRoundIcon data-icon="inline-start" /> Tôi đã có mã kích hoạt Pro
+              </Button>
+            )}
           </EmptyContent>
         </Empty>
       ) : rows.length === 0 ? (
@@ -185,6 +209,7 @@ export default function DashboardPage() {
         </>
       )}
       <UpgradeDialog open={upgradeOpen} onOpenChange={setUpgradeOpen} />
+      <RestoreKeyDialog open={keyOpen} onOpenChange={setKeyOpen} onActivated={() => setPendingKey(getPendingLicenseKey())} />
     </AppShell>
   );
 }

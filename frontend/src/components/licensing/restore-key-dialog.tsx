@@ -8,11 +8,17 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { api } from "@/lib/api-client";
-import { getDeviceId } from "@/lib/device";
-import { activatePro } from "@/lib/repo";
+import { activateLicenseOnThisDevice } from "@/lib/licensing";
 
-export function RestoreKeyDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function RestoreKeyDialog({
+  open,
+  onOpenChange,
+  onActivated,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onActivated?: () => void;
+}) {
   const [key, setKey] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -24,9 +30,11 @@ export function RestoreKeyDialog({ open, onOpenChange }: { open: boolean; onOpen
     setBusy(true);
     setError(null);
     try {
-      const r = await api.activateLicense(normalized, getDeviceId());
-      await activatePro(normalized);
-      toast.success(`Đã kích hoạt Pro (${r.devicesUsed}/${r.maxDevices} thiết bị)`);
+      const r = await activateLicenseOnThisDevice(normalized);
+      toast.success(`Đã kích hoạt Pro (${r.devicesUsed}/${r.maxDevices} thiết bị)`, {
+        description: onActivated ? undefined : "Mã chỉ mở khoá Pro. Để chuyển phòng & phiếu thu từ máy cũ, dùng Sao lưu → Khôi phục.",
+      });
+      onActivated?.();
       onOpenChange(false);
       setKey("");
     } catch (err) {
@@ -41,7 +49,9 @@ export function RestoreKeyDialog({ open, onOpenChange }: { open: boolean; onOpen
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Nhập mã kích hoạt</DialogTitle>
-          <DialogDescription>Dùng khi đổi điện thoại hoặc cài lại ứng dụng.</DialogDescription>
+          <DialogDescription>
+            Dùng khi đổi điện thoại hoặc cài thêm máy. Mã chỉ mở khoá Pro, không chuyển dữ liệu phòng — dữ liệu chuyển bằng file sao lưu.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <Field data-invalid={!!error}>

@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { BACKUP_FILE_PREFIX, BACKUP_FORMAT_VERSION, INVOICE_STATUS } from "@/config/constants";
+import { BACKUP_FILE_PREFIX, BACKUP_FORMAT_VERSION, INVOICE_STATUS, SETTINGS_ID } from "@/config/constants";
 import { db } from "@/lib/db";
+import { clearPendingLicenseKey, getPendingLicenseKey } from "@/lib/repo";
 import { localDateStamp } from "@/lib/format";
 
 const nonNeg = z.number().int().nonnegative();
@@ -97,12 +98,28 @@ export async function parseBackup(file: File): Promise<BackupFile> {
   return parsed.data;
 }
 
-/** Ghi đè toàn bộ dữ liệu hiện tại bằng bản sao lưu (trong 1 transaction). */
-export async function restoreBackup(data: BackupFile) {
+/**
+ * Ghi đè toàn bộ dữ liệu hiện tại bằng bản sao lưu (trong 1 transaction).
+ * Trạng thái Pro thuộc về THIẾT BỊ (đã kích hoạt với server), không lấy từ file:
+ * - Máy này đang Pro → giữ nguyên.
+ * - Máy này chưa Pro mà file có mã → trả về mã đó để kích hoạt qua server (tính vào giới hạn thiết bị).
+ */
+export async function restoreBackup(data: BackupFile): Promise<{ licenseKeyToActivate?: string }> {
+  const pending = getPendingLicenseKey();
+  let licenseKeyToActivate: string | undefined;
+
   await db.transaction("rw", db.settings, db.rooms, db.invoices, async () => {
+    const current = await db.settings.get(SETTINGS_ID);
+    const deviceKey = current?.isPro ? current.licenseKey : (pending ?? undefined);
     await Promise.all([db.settings.clear(), db.rooms.clear(), db.invoices.clear()]);
-    if (data.settings) await db.settings.put(data.settings);
+    if (data.settings) {
+      await db.settings.put({ ...data.settings, isPro: !!deviceKey, licenseKey: deviceKey });
+      if (!deviceKey && data.settings.isPro) licenseKeyToActivate = data.settings.licenseKey;
+    }
     await db.rooms.bulkPut(data.rooms);
     await db.invoices.bulkPut(data.invoices);
   });
+
+  if (data.settings) clearPendingLicenseKey();
+  return { licenseKeyToActivate };
 }

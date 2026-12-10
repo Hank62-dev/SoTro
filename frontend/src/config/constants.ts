@@ -31,6 +31,8 @@ export const SETTINGS_ID = "default" as const;
 export const DB_NAME = "RentBillLocalDB";
 export const DEVICE_ID_STORAGE_KEY = "rentbill.deviceId";
 export const PENDING_ORDER_STORAGE_KEY = "rentbill.pendingOrder";
+/** Mã Pro kích hoạt khi máy chưa có cài đặt; gộp vào cài đặt khi lưu lần đầu hoặc khi khôi phục sao lưu. */
+export const PENDING_LICENSE_STORAGE_KEY = "rentbill.pendingLicense";
 export const BACKUP_FORMAT_VERSION = 1;
 export const BACKUP_FILE_PREFIX = "tronhanh-backup";
 export const LOCALE = "vi-VN";

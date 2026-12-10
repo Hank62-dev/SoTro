@@ -1,4 +1,4 @@
-import { INVOICE_STATUS, SETTINGS_ID } from "@/config/constants";
+import { INVOICE_STATUS, PENDING_LICENSE_STORAGE_KEY, SETTINGS_ID } from "@/config/constants";
 import { calculateBill, type BillInput } from "@/lib/billing";
 import { db } from "@/lib/db";
 import type { Invoice, LandlordSettings, Room } from "@/types";
@@ -9,14 +9,30 @@ export type SettingsInput = Omit<LandlordSettings, "id" | "isPro" | "licenseKey"
 export async function saveSettings(input: SettingsInput) {
   await db.transaction("rw", db.settings, async () => {
     const current = await db.settings.get(SETTINGS_ID);
-    await db.settings.put({ isPro: false, ...current, ...input, id: SETTINGS_ID });
+    const pending = current ? null : getPendingLicenseKey();
+    await db.settings.put({
+      isPro: false,
+      ...current,
+      ...(pending && { isPro: true, licenseKey: pending }),
+      ...input,
+      id: SETTINGS_ID,
+    });
   });
+  clearPendingLicenseKey();
 }
 
+/** Bật Pro trên máy này. Máy mới chưa cài đặt → giữ mã tạm, gộp vào khi lưu cài đặt / khôi phục sao lưu. */
 export async function activatePro(licenseKey: string) {
-  const current = await db.settings.get(SETTINGS_ID);
-  if (!current) throw new Error("Vui lòng hoàn tất Cài đặt trước khi nâng cấp");
-  await db.settings.update(SETTINGS_ID, { isPro: true, licenseKey });
+  const updated = await db.settings.update(SETTINGS_ID, { isPro: true, licenseKey });
+  if (updated === 0) localStorage.setItem(PENDING_LICENSE_STORAGE_KEY, licenseKey);
+}
+
+export function getPendingLicenseKey(): string | null {
+  return typeof localStorage === "undefined" ? null : localStorage.getItem(PENDING_LICENSE_STORAGE_KEY);
+}
+
+export function clearPendingLicenseKey() {
+  localStorage.removeItem(PENDING_LICENSE_STORAGE_KEY);
 }
 
 // ---------- Rooms ----------

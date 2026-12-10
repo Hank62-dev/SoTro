@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { exportBackup, parseBackup, restoreBackup, snapshot, type BackupFile } from "@/lib/backup";
+import { activateLicenseOnThisDevice } from "@/lib/licensing";
 import { shareOrDownloadFile } from "@/lib/share";
 import { formatDateTime } from "@/lib/format";
 
@@ -56,9 +57,20 @@ export default function BackupPage() {
 
   async function confirmRestore() {
     if (!pending) return;
-    await restoreBackup(pending);
+    const { licenseKeyToActivate } = await restoreBackup(pending);
     toast.success("Đã khôi phục dữ liệu");
     setPending(null);
+    // File sao lưu từ máy Pro → kích hoạt luôn máy này bằng mã trong file (server kiểm tra giới hạn thiết bị).
+    if (licenseKeyToActivate) {
+      try {
+        const r = await activateLicenseOnThisDevice(licenseKeyToActivate);
+        toast.success(`Đã kích hoạt Pro trên máy này (${r.devicesUsed}/${r.maxDevices} thiết bị)`);
+      } catch (e) {
+        toast.error("Chưa kích hoạt được Pro trên máy này", {
+          description: `${(e as Error).message}. Vào Cài đặt → "Tôi đã có mã kích hoạt" để thử lại.`,
+        });
+      }
+    }
   }
 
   return (
@@ -100,7 +112,7 @@ export default function BackupPage() {
         <Card>
           <CardHeader>
             <CardTitle>Khôi phục từ file</CardTitle>
-            <CardDescription>Chọn file .json đã xuất trước đó. Dữ liệu hiện tại trên máy sẽ bị thay thế.</CardDescription>
+            <CardDescription>Chọn file .json đã xuất trước đó. Dùng để chuyển dữ liệu sang máy mới. Dữ liệu hiện tại trên máy sẽ bị thay thế; trạng thái Pro của máy được giữ nguyên.</CardDescription>
           </CardHeader>
           <CardContent>
             <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onPickFile} />
